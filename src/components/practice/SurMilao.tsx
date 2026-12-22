@@ -5,6 +5,7 @@
  * sung time within 20 cents of the swara (in any octave) and the median
  * distance from it. Results stay on this page; they are not saved.
  */
+import { useTr } from '../../i18n/ui';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { ComprehensiveRaag } from "../../data/allRaags";
 import { MicSession } from "../../audio/mic";
@@ -51,6 +52,7 @@ export function scoreMatch(cents: (number | null)[], target: number): { within20
 }
 
 export const SurMilao: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({ raag, saHz }) => {
+  const L = useTr();
   const targets = useMemo(() => targetsFor(raag), [raag]);
   const [round, setRound] = useState(0);
   const [phase, setPhase] = useState<"idle" | "listen" | "sing" | "done">("idle");
@@ -79,7 +81,7 @@ export const SurMilao: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({ 
     if (!r) {
       let mic: MicSession;
       try { mic = await MicSession.open(); } catch (e: any) {
-        setError(e?.name === "NotAllowedError" ? "Microphone access was blocked. Allow it in the address bar and try again." : `The microphone didn't open: ${e?.message || e}`);
+        setError(e?.name === "NotAllowedError" ? L("Microphone access was blocked. Allow it in the address bar and try again.", "माइक्रोफ़ोन की अनुमति रोकी गई। एड्रेस बार में अनुमति देकर फिर प्रयास करें।", "মাইক্রোফোনের অনুমতি আটকানো হয়েছে। অ্যাড্রেস বারে অনুমতি দিয়ে আবার চেষ্টা করুন।") : L(`The microphone didn't open: ${e?.message || e}`, `माइक्रोफ़ोन नहीं खुला: ${e?.message || e}`, `মাইক্রোফোন খোলেনি: ${e?.message || e}`));
         return;
       }
       const tanpura = new TanpuraEngine(mic.context, mic.context.destination, { saHz, firstString: firstStringForRaag(raag.allowedSwaras), cycleSec: 4.5, volume: 0.35 });
@@ -129,30 +131,32 @@ export const SurMilao: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({ 
     <div className="sm">
       <div className="sm-top">
         <div>
-          <h3 className="sm-h">Sur milao</h3>
-          <p className="sm-muted">Listen to the swara, then sing it on "aa" for {SING_SEC} seconds. It is measured against your Sa ({saHz.toFixed(1)} Hz), in any octave. Use earphones.</p>
+          <h3 className="sm-h">{L("Sur milao", "सुर मिलाओ", "সুর মেলাও")}</h3>
+          <p className="sm-muted">{L(`Listen to the swara, then sing it on "aa" for ${SING_SEC} seconds. It is measured against your Sa (${saHz.toFixed(1)} Hz), in any octave. Use earphones.`, `स्वर सुनिए, फिर उसे "आ" पर ${SING_SEC} सेकंड गाइए। यह आपके सा (${saHz.toFixed(1)} Hz) के सापेक्ष, किसी भी सप्तक में मापा जाता है। इयरफ़ोन लगाएँ।`, `স্বরটি শুনুন, তারপর "আ"-তে ${SING_SEC} সেকেন্ড গান। এটি আপনার সা (${saHz.toFixed(1)} Hz)-এর সাপেক্ষে, যেকোনো সপ্তকে মাপা হয়। ইয়ারফোন ব্যবহার করুন।`)}</p>
         </div>
         <div className="sm-target" aria-live="polite">
-          <span className="sm-muted">Swara {round % targets.length + 1} of {targets.length}</span>
+          <span className="sm-muted">{L("Swara", "स्वर", "স্বর")} {round % targets.length + 1} / {targets.length}</span>
           <span className="sm-big"><Note n={parseNote(target)} script="deva" /></span>
         </div>
       </div>
 
-      <SwaraCanvas className="rz-live" grid={grid} getView={view} running={phase === "listen" || phase === "sing"} label="Your voice and the swara to match" />
+      <SwaraCanvas className="rz-live" grid={grid} getView={view} running={phase === "listen" || phase === "sing"} label={L("Your voice and the swara to match", "आपकी आवाज़ और मिलाने का स्वर", "আপনার গলা ও মেলানোর স্বর")} />
 
       <div className="sm-actions">
-        {phase === "idle" && <button type="button" className="rz-btn" onClick={() => void go()}>Play the swara, then sing</button>}
-        {phase === "listen" && <p className="sm-status">Listen...</p>}
-        {phase === "sing" && <p className="sm-status sm-sing">Sing now</p>}
+        {phase === "idle" && <button type="button" className="rz-btn" onClick={() => void go()}>{L("Play the swara, then sing", "स्वर बजाएँ, फिर गाएँ", "স্বর বাজান, তারপর গান")}</button>}
+        {phase === "listen" && <p className="sm-status">{L("Listen...", "सुनिए...", "শুনুন...")}</p>}
+        {phase === "sing" && <p className="sm-status sm-sing">{L("Sing now", "अब गाइए", "এবার গান")}</p>}
         {phase === "done" && (
           <>
             <p className="sm-status">
               {last.within20Pct === null
-                ? "Not enough clear singing was heard. Sing a little louder or closer to the microphone."
-                : `${last.within20Pct}% of the time within 20 cents; typically ${Math.abs(last.medianCents!)} cents ${last.medianCents! > 0 ? "sharp" : last.medianCents! < 0 ? "flat" : "off"}.`}
+                ? L("Not enough clear singing was heard. Sing a little louder or closer to the microphone.", "पर्याप्त साफ़ गायन सुनाई नहीं दिया। थोड़ा ज़ोर से या माइक्रोफ़ोन के पास गाइए।", "যথেষ্ট স্পষ্ট গান শোনা যায়নি। একটু জোরে বা মাইক্রোফোনের কাছে গান।")
+                : L(`${last.within20Pct}% of the time within 20 cents; typically ${Math.abs(last.medianCents!)} cents ${last.medianCents! > 0 ? "sharp" : last.medianCents! < 0 ? "flat" : "off"}.`,
+                    `${last.within20Pct}% समय 20 सेंट के भीतर; सामान्यतः ${Math.abs(last.medianCents!)} सेंट ${last.medianCents! > 0 ? "ऊँचा" : last.medianCents! < 0 ? "नीचा" : "हटकर"}।`,
+                    `${last.within20Pct}% সময় ২০ সেন্টের মধ্যে; সাধারণত ${Math.abs(last.medianCents!)} সেন্ট ${last.medianCents! > 0 ? "চড়া" : last.medianCents! < 0 ? "খাদে" : "সরে"}।`)}
             </p>
-            <button type="button" className="rz-btn" onClick={() => void go()}>Try again</button>
-            <button type="button" className="rz-link" onClick={next}>Next swara</button>
+            <button type="button" className="rz-btn" onClick={() => void go()}>{L("Try again", "फिर से", "আবার")}</button>
+            <button type="button" className="rz-link" onClick={next}>{L("Next swara", "अगला स्वर", "পরের স্বর")}</button>
           </>
         )}
         {error && <p className="sm-status sm-error">{error}</p>}
@@ -160,12 +164,12 @@ export const SurMilao: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({ 
 
       {results.length > 0 && (
         <div className="sm-results">
-          <p className="sm-muted">This session{avg !== null ? `: ${avg}% within 20 cents on average` : ""}. Not saved.</p>
+          <p className="sm-muted">{L(`This session${avg !== null ? `: ${avg}% within 20 cents on average` : ""}. Not saved.`, `यह सत्र${avg !== null ? `: औसतन ${avg}% 20 सेंट के भीतर` : ""}। सहेजा नहीं जाता।`, `এই সেশন${avg !== null ? `: গড়ে ${avg}% ২০ সেন্টের মধ্যে` : ""}। সংরক্ষিত হয় না।`)}</p>
           <ol>
             {results.map((r, i) => (
               <li key={i}>
                 <Note n={parseNote(r.target)} script="deva" />
-                <span>{r.within20Pct === null ? "not enough singing" : `${r.within20Pct}%, ${r.medianCents! > 0 ? "+" : ""}${r.medianCents} cents`}</span>
+                <span>{r.within20Pct === null ? L("not enough singing", "पर्याप्त गायन नहीं", "যথেষ্ট গান নেই") : `${r.within20Pct}%, ${r.medianCents! > 0 ? "+" : ""}${r.medianCents} ${L("cents", "सेंट", "সেন্ট")}`}</span>
               </li>
             ))}
           </ol>

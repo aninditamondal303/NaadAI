@@ -4,7 +4,7 @@
  * tanpura's harmonics suggest. Measurements only; which is "right" depends
  * on the raag and the tradition (for example ati-komal Ga in Darbari).
  */
-import { useUi } from "../../i18n/ui";
+import { useUi, useTr } from '../../i18n/ui';
 import React from "react";
 import type { SwaraStats } from "../../analysis/summary";
 
@@ -19,6 +19,7 @@ const x = (c: number) => `${50 + (Math.max(-RANGE, Math.min(RANGE, c)) / RANGE) 
 
 export const ShrutiView: React.FC<{ swaras: SwaraStats[] }> = ({ swaras }) => {
   const u = useUi();
+  const L = useTr();
   const shown = swaras.filter(s => s.totalHeldSec >= 0.5).sort((a, b) => a.swara - b.swara);
   if (shown.length === 0) return null;
   return (
@@ -33,7 +34,7 @@ export const ShrutiView: React.FC<{ swaras: SwaraStats[] }> = ({ swaras }) => {
           return (
             <div key={s.swara} className="sh-row">
               <span className="sh-name">{s.name}</span>
-              <div className="sh-line" role="img" aria-label={`${s.name}: ${you > 0 ? "+" : ""}${you.toFixed(0)} cents; natural position ${j.cents > 0 ? "+" : ""}${j.cents} cents`}>
+              <div className="sh-line" role="img" aria-label={`${s.name}: ${you > 0 ? "+" : ""}${you.toFixed(0)} ${L("cents", "सेंट", "সেন্ট")}; ${L("natural position", "स्वाभाविक स्थान", "স্বাভাবিক অবস্থান")} ${j.cents > 0 ? "+" : ""}${j.cents} ${L("cents", "सेंट", "সেন্ট")}`}>
                 <span className="sh-et" style={{ left: "50%" }} />
                 {s.swara !== 0 && <span className="sh-just" style={{ left: x(j.cents) }} title={`natural ${j.ratio}`} />}
                 <span className="sh-you" style={{ left: x(you) }} />

@@ -5,14 +5,15 @@ import { TAALS, type Taal } from "../../data/taals";
 import { FORMS, FORM_GROUPS, GHARANAS } from "../../data/forms";
 import { RAAG_LIST } from "../../data/allRaags";
 import { RAAG_SOURCE_INFO } from "../../data/raagsExtended";
-import { useUi } from "../../i18n/ui";
+import { useUi, useTr } from '../../i18n/ui';
 
 const CORE = 10; // the first ten taals are the commonly taught set
 
 const ThekaGrid: React.FC<{ taal: Taal }> = ({ taal }) => {
+  const L = useTr();
   let k = 0;
   return (
-    <div className="rf-theka" role="table" aria-label={`Theka of ${taal.name}`}>
+    <div className="rf-theka" role="table" aria-label={L(`Theka of ${taal.name}`, `${taal.name} का ठेका`, `${taal.name}-এর ঠেকা`)}>
       {taal.vibhags.map((v, vi) => {
         const cells = taal.theka.slice(k, k + v);
         const start = k;

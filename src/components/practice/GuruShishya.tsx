@@ -23,31 +23,34 @@ import { Note } from "../study/Swaralipi";
 import { scheduleContour } from "../../audio/contourVoice";
 import { CONTOUR_RATE, encodeGuruPhrase, guruPhraseUrl, loadGuruPhrases, phraseFromPoints, removeGuruPhrase, saveGuruPhrase, type GuruPhrase } from "../../practice/guruPhrase";
 import { toast } from "../shell/Toaster";
-import { useUi } from "../../i18n/ui";
+import { useUi, useTr } from '../../i18n/ui';
+import { useLang } from '../../i18n/lang';
 import { Mic, Share2, Square, Trash2 } from "lucide-react";
 
 const NOTE_SEC = 0.75;
 
 type Phrase = { source: string; text: string; contour?: (number | null)[]; guruId?: string };
 
-function phrasesFor(raag: ComprehensiveRaag): Phrase[] {
+function phrasesFor(raag: ComprehensiveRaag, L: (en: string, hi: string, bn: string) => string): Phrase[] {
   const out: Phrase[] = [];
-  for (const st of ALAAP[raag.id] ?? []) for (const p of st.phrases) out.push({ source: `Alaap: ${st.name}`, text: p });
+  for (const st of ALAAP[raag.id] ?? []) for (const p of st.phrases) out.push({ source: `${L("Alaap", "आलाप", "আলাপ")}: ${st.name}`, text: p });
   const d = RAAG_DETAILS[raag.id];
   const pk = pakadFor(raag.id);
-  if (pk) out.push({ source: "Pakad", text: pk.replace(/\|/g, " ") });
-  for (let set = 1; set <= 3; set++) for (const p of moreSargams(raag, set, d?.nyas ?? [], 3)) out.push({ source: "Generated sargam", text: p });
+  if (pk) out.push({ source: L("Pakad", "पकड़", "পকড়"), text: pk.replace(/\|/g, " ") });
+  for (let set = 1; set <= 3; set++) for (const p of moreSargams(raag, set, d?.nyas ?? [], 3)) out.push({ source: L("Generated sargam", "बनाई गई सरगम", "তৈরি সরগম"), text: p });
   return out.filter(p => p.text.split(/\s+/).filter(t => t !== "-").length >= 3);
 }
 
 export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({ raag, saHz }) => {
   const u = useUi();
+  const L = useTr();
+  const { lang } = useLang();
   const [guruVersion, setGuruVersion] = useState(0);
   const guruList = useMemo(() => loadGuruPhrases(), [guruVersion]);
   const [from, setFrom] = useState<"app" | "guru">(() => (loadGuruPhrases().length ? "guru" : "app"));
   const phrases: Phrase[] = useMemo(() => from === "guru"
     ? guruList.map(g => ({ source: g.by ? u("gsSungBy", g.by) : u("gsYourGuru"), text: g.notes, contour: g.contour, guruId: g.id }))
-    : phrasesFor(raag), [raag, from, guruList]);
+    : phrasesFor(raag, L), [raag, from, guruList, lang]);
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState<"idle" | "guru" | "shishya" | "done">("idle");
   const [marks, setMarks] = useState<NoteMark[] | null>(null);
@@ -76,7 +79,7 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
     if (!r) {
       let mic: MicSession;
       try { mic = await MicSession.open(); } catch (e: any) {
-        setError(e?.name === "NotAllowedError" ? "Microphone access was blocked. Allow it in the address bar and try again." : `The microphone didn't open: ${e?.message || e}`);
+        setError(e?.name === "NotAllowedError" ? L("Microphone access was blocked. Allow it in the address bar and try again.", "माइक्रोफ़ोन की अनुमति रोकी गई। एड्रेस बार में अनुमति देकर फिर प्रयास करें।", "মাইক্রোফোনের অনুমতি আটকানো হয়েছে। অ্যাড্রেস বারে অনুমতি দিয়ে আবার চেষ্টা করুন।") : L(`The microphone didn't open: ${e?.message || e}`, `माइक्रोफ़ोन नहीं खुला: ${e?.message || e}`, `মাইক্রোফোন খোলেনি: ${e?.message || e}`));
         return;
       }
       const tanpura = new TanpuraEngine(mic.context, mic.context.destination, { saHz, firstString: firstStringForRaag(raag.allowedSwaras), cycleSec: 4.5, volume: 0.35 });
@@ -134,7 +137,7 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
   const startRec = async () => {
     await close();
     let mic: MicSession;
-    try { mic = await MicSession.open(); } catch { setError("Microphone access was blocked. Allow it and try again."); return; }
+    try { mic = await MicSession.open(); } catch { setError(L("Microphone access was blocked. Allow it and try again.", "माइक्रोफ़ोन की अनुमति रोकी गई। अनुमति देकर फिर प्रयास करें।", "মাইক্রোফোনের অনুমতি আটকানো হয়েছে। অনুমতি দিয়ে আবার চেষ্টা করুন।")); return; }
     const tracker = createLiveTracker(mic, saHz, 20);
     const tick = () => { tracker.step(mic.context.currentTime); r.raf = requestAnimationFrame(tick); };
     const r = { mic, tracker, raf: requestAnimationFrame(tick) };
@@ -147,7 +150,7 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
     setRec(null);
     await r.mic.close();
     const g = phraseFromPoints(r.tracker.points, raag.id, recName);
-    if (!g) { setError("No clear swaras were heard. Sing the phrase a little louder and hold each swara briefly."); return; }
+    if (!g) { setError(L("No clear swaras were heard. Sing the phrase a little louder and hold each swara briefly.", "कोई साफ़ स्वर सुनाई नहीं दिया। वाक्यांश थोड़ा ज़ोर से गाइए और हर स्वर को कुछ देर ठहराइए।", "কোনো স্পষ্ট স্বর শোনা যায়নি। বাক্যাংশটি একটু জোরে গান ও প্রতিটি স্বর একটু ধরে রাখুন।")); return; }
     saveGuruPhrase(g);
     setGuruVersion(v => v + 1);
     setFrom("guru");
@@ -157,15 +160,15 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
   const shareGuru = async (g: GuruPhrase) => {
     const url = guruPhraseUrl(await encodeGuruPhrase(g));
     try {
-      if (navigator.share) { await navigator.share({ title: "A phrase to sing back", text: `${g.notes} (Naad AI)`, url }); return; }
+      if (navigator.share) { await navigator.share({ title: L("A phrase to sing back", "दोहराने के लिए एक वाक्यांश", "ফিরিয়ে গাওয়ার একটি বাক্যাংশ"), text: `${g.notes} (Naad AI)`, url }); return; }
     } catch { /* cancelled */ }
-    try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { window.prompt("Copy this link", url); }
+    try { await navigator.clipboard.writeText(url); toast(u("linkCopied")); } catch { window.prompt(L("Copy this link", "यह लिंक कॉपी करें", "এই লিংকটি কপি করুন"), url); }
   };
   const recView = (): View | null => rec ? { kind: "live", points: rec.tracker.points, duration: 0, reveal: 0, ghostRest: false, now: rec.mic.context.currentTime } : null;
 
   const sourceBar = (
     <div className="gs-source">
-      <div className="az-modes" role="group" aria-label="Phrases from">
+      <div className="az-modes" role="group" aria-label={L("Phrases from", "वाक्यांश कहाँ से", "বাক্যাংশ কোথা থেকে")}>
         <button type="button" aria-current={from === "app" ? "true" : undefined} onClick={() => setFrom("app")}>{u("gsRaagPhrases")}</button>
         <button type="button" aria-current={from === "guru" ? "true" : undefined} onClick={() => setFrom("guru")}>{u("gsFromGuru")}{guruList.length ? ` (${guruList.length})` : ""}</button>
       </div>
@@ -176,11 +179,11 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
     <div className="gs-rec">
       <p className="sm-muted">{u("gsRecIntro", saHz.toFixed(1))}</p>
       <div className="gs-rec-row">
-        <label className="tp-field"><span>{u("gsName")}</span><input value={recName} onChange={e => setRecName(e.target.value)} maxLength={40} placeholder="e.g. Guruji" /></label>
+        <label className="tp-field"><span>{u("gsName")}</span><input value={recName} onChange={e => setRecName(e.target.value)} maxLength={40} placeholder={L("e.g. Guruji", "जैसे गुरुजी", "যেমন গুরুজি")} /></label>
         {!rec ? <button type="button" className="btn btn-primary" onClick={() => void startRec()}><Mic size={15} aria-hidden /> {u("gsStart")}</button>
           : <button type="button" className="btn btn-danger" onClick={() => void stopRec()}><Square size={14} fill="currentColor" aria-hidden /> {u("gsStopSave")}</button>}
       </div>
-      {rec && <SwaraCanvas className="rz-live" grid={grid} getView={recView} running label="The phrase being recorded" />}
+      {rec && <SwaraCanvas className="rz-live" grid={grid} getView={recView} running label={L("The phrase being recorded", "रिकॉर्ड हो रहा वाक्यांश", "রেকর্ড হচ্ছে যে বাক্যাংশ")} />}
     </div>
   );
 
@@ -206,20 +209,20 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
       {recorder}
       <div className="sm-top">
         <div>
-          <h3 className="sm-h">Guru-shishya</h3>
-          <p className="sm-muted">The app sings a phrase over the tanpura; then you sing it back. Each swara is marked when you finish. Use earphones.</p>
+          <h3 className="sm-h">{u("kindGuru")}</h3>
+          <p className="sm-muted">{L("The app sings a phrase over the tanpura; then you sing it back. Each swara is marked when you finish. Use earphones.", "ऐप तानपुरे के साथ एक वाक्यांश गाता है; फिर आप उसे दोहराते हैं। आपके गाने के बाद हर स्वर चिह्नित होता है। इयरफ़ोन लगाएँ।", "অ্যাপ তানপুরার সঙ্গে একটি বাক্যাংশ গায়; তারপর আপনি সেটি ফিরিয়ে গান। আপনার গাওয়া শেষে প্রতিটি স্বর চিহ্নিত হয়। ইয়ারফোন ব্যবহার করুন।")}</p>
         </div>
-        <span className="sm-muted">Phrase {idx % phrases.length + 1} of {phrases.length}, {phrase.source}</span>
+        <span className="sm-muted">{L("Phrase", "वाक्यांश", "বাক্যাংশ")} {idx % phrases.length + 1} / {phrases.length}, {phrase.source}</span>
       </div>
       {currentGuru && (
         <div className="gs-guru-actions">
           <span className="sm-muted">{u("gsFollows")}</span>
           <button type="button" className="rz-link" onClick={() => void shareGuru(currentGuru)}><Share2 size={14} aria-hidden /> {u("gsShare")}</button>
-          <button type="button" className="rz-link" onClick={() => { if (window.confirm("Remove this phrase?")) { removeGuruPhrase(currentGuru.id); setGuruVersion(v => v + 1); setIdx(0); } }}><Trash2 size={14} aria-hidden /> {u("gsRemove")}</button>
+          <button type="button" className="rz-link" onClick={() => { if (window.confirm(L("Remove this phrase?", "यह वाक्यांश हटाएँ?", "এই বাক্যাংশটি সরাবেন?"))) { removeGuruPhrase(currentGuru.id); setGuruVersion(v => v + 1); setIdx(0); } }}><Trash2 size={14} aria-hidden /> {u("gsRemove")}</button>
         </div>
       )}
 
-      <p className="gs-phrase" aria-label="The phrase">
+      <p className="gs-phrase" aria-label={L("The phrase", "वाक्यांश", "বাক্যাংশ")}>
         {tokens.map((tok, i) => {
           if (tok === "-") return <span key={i} className="sl-hold">ऽ</span>;
           const semi = parseNote(tok).semitones;
@@ -228,7 +231,7 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
           const mk = marks?.[k];
           const cls = !mk ? "" : !mk.hit ? "gs-miss" : Math.abs(mk.cents!) <= 25 ? "gs-good" : "gs-off";
           return (
-            <span key={i} className={`gs-note ${cls}`} title={mk ? (mk.hit ? `${mk.cents! > 0 ? "+" : ""}${mk.cents} cents` : "not heard") : undefined}>
+            <span key={i} className={`gs-note ${cls}`} title={mk ? (mk.hit ? `${mk.cents! > 0 ? "+" : ""}${mk.cents} ${L("cents", "सेंट", "সেন্ট")}` : L("not heard", "सुनाई नहीं दिया", "শোনা যায়নি")) : undefined}>
               <Note n={parseNote(tok)} script="deva" />
               {mk?.hit && <small>{mk.cents! > 0 ? "+" : ""}{mk.cents}</small>}
             </span>
@@ -236,21 +239,21 @@ export const GuruShishya: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
         })}
       </p>
 
-      <SwaraCanvas className="rz-live" grid={grid} getView={view} running={phase === "guru" || phase === "shishya"} label="Your voice on the raag's swara lines" />
+      <SwaraCanvas className="rz-live" grid={grid} getView={view} running={phase === "guru" || phase === "shishya"} label={L("Your voice on the raag's swara lines", "राग की स्वर-रेखाओं पर आपकी आवाज़", "রাগের স্বর-রেখায় আপনার গলা")} />
 
       <div className="sm-actions">
-        {(phase === "idle" || phase === "done") && <button type="button" className="rz-btn" onClick={() => void go()}>{phase === "done" ? "Try this phrase again" : "Listen, then sing it back"}</button>}
-        {phase === "guru" && <p className="sm-status">Listen...</p>}
-        {phase === "shishya" && <p className="sm-status sm-sing">Your turn</p>}
+        {(phase === "idle" || phase === "done") && <button type="button" className="rz-btn" onClick={() => void go()}>{phase === "done" ? L("Try this phrase again", "यह वाक्यांश फिर गाएँ", "এই বাক্যাংশটি আবার গান") : L("Listen, then sing it back", "सुनिए, फिर दोहराइए", "শুনুন, তারপর ফিরিয়ে গান")}</button>}
+        {phase === "guru" && <p className="sm-status">{L("Listen...", "सुनिए...", "শুনুন...")}</p>}
+        {phase === "shishya" && <p className="sm-status sm-sing">{L("Your turn", "अब आपकी बारी", "এবার আপনার পালা")}</p>}
         {phase === "done" && (
           <>
-            <p className="sm-status">{score}/100. Gold: in order and within 25 cents. Rose: sung but off by more. Faded: not heard.</p>
-            <button type="button" className="rz-link" onClick={() => { setIdx(i => i + 1); setPhase("idle"); setMarks(null); setScore(null); }}>Next phrase</button>
+            <p className="sm-status">{score}/100. {L("Gold: in order and within 25 cents. Rose: sung but off by more. Faded: not heard.", "सुनहरा: क्रम में और 25 सेंट के भीतर। गुलाबी: गाया पर अधिक हटकर। फीका: सुनाई नहीं दिया।", "সোনালি: ক্রমে ও ২৫ সেন্টের মধ্যে। গোলাপি: গাওয়া হয়েছে কিন্তু বেশি সরে। ফিকে: শোনা যায়নি।")}</p>
+            <button type="button" className="rz-link" onClick={() => { setIdx(i => i + 1); setPhase("idle"); setMarks(null); setScore(null); }}>{L("Next phrase", "अगला वाक्यांश", "পরের বাক্যাংশ")}</button>
           </>
         )}
         {error && <p className="sm-status sm-error">{error}</p>}
       </div>
-      {history.length > 1 && <p className="sm-muted">This session: {history.join(", ")}. Not saved.</p>}
+      {history.length > 1 && <p className="sm-muted">{L("This session", "यह सत्र", "এই সেশন")}: {history.join(", ")}. {L("Not saved.", "सहेजा नहीं जाता।", "সংরক্ষিত হয় না।")}</p>}
     </div>
   );
 };

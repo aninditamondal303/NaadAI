@@ -3,7 +3,7 @@
  * drawn on the raag's swara lines in step with the sound, so the singer can
  * hear and see each note together. The audio stays in memory only.
  */
-import { useUi } from "../../i18n/ui";
+import { useUi, useTr } from '../../i18n/ui';
 import { closeContext } from '../../audio/closeContext';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { PitchTrack } from "../../analysis/types";
@@ -19,6 +19,7 @@ interface Props {
 
 export const ListenBack: React.FC<Props> = ({ audio, track, saHz, allowedSwaras }) => {
   const u = useUi();
+  const L = useTr();
   const grid = useMemo(() => gridFor(allowedSwaras), [allowedSwaras]);
   const points: TracePoint[] = useMemo(() => track.frames.map(f => ({ t: f.timeSec, c: f.hz === null ? null : 1200 * Math.log2(f.hz / saHz) })), [track, saHz]);
   const duration = audio.samples.length / audio.sampleRate;
@@ -61,7 +62,7 @@ export const ListenBack: React.FC<Props> = ({ audio, track, saHz, allowedSwaras 
         <h3 className="lb-h">{u("lbH")}</h3>
         <button type="button" className="rz-link" onClick={play}>{playing ? u("lbStop") : u("lbListen")}</button>
       </div>
-      <SwaraCanvas className="rz-live" grid={grid} getView={view} running={playing} label="Your measured pitch on the raag's swara lines" />
+      <SwaraCanvas className="rz-live" grid={grid} getView={view} running={playing} label={L("Your measured pitch on the raag's swara lines", "राग की स्वर-रेखाओं पर आपका मापा गया सुर", "রাগের স্বর-রেখায় আপনার মাপা সুর")} />
       <p className="lb-note">{u("lbNote")}</p>
     </div>
   );

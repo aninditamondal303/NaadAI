@@ -3,7 +3,7 @@
 [![Tests](https://github.com/aninditamondal303/naadai/actions/workflows/ci.yml/badge.svg)](https://github.com/aninditamondal303/naadai/actions/workflows/ci.yml)
 [![Website](https://github.com/aninditamondal303/naadai/actions/workflows/pages.yml/badge.svg)](https://aninditamondal303.github.io/NaadAI/)
 
-> **For recruiters:** I built this solo and use it myself after 15+ years of Hindustani vocal training. It's a React + TypeScript app on the web and Android with real-time pitch analysis (92% of notes measured within 20 cents), 125 raags and 23 taals in three languages, 861 tests, CI/CD and a Lighthouse accessibility score of 100.
+> **For recruiters:** I built this solo and use it myself after 15+ years of Hindustani vocal training. It's a React + TypeScript app on the web and Android with real-time pitch analysis (92% of notes measured within 20 cents), 125 raags and 23 taals in three languages, 887 unit tests plus browser tests of every screen, CI/CD and a Lighthouse accessibility score of 100.
 
 A riyaz (practice) companion for Hindustani classical vocalists. It plays a
 recorded tanpura and tabla tuned to your Sa, listens while you sing, and
@@ -151,6 +151,8 @@ npm run dev            # http://localhost:3000
 |---|---|
 | `npm test` | Unit tests (analysis, scoring, data consistency, profiles) |
 | `npm run build:site && npm run e2e` | End-to-end flows in a real Chrome: welcome page, quick find, raag comparison, demo analysis, journal, phone layout and Hindi (also run in CI) |
+| `npm run e2e:mic` | The microphone paths with Chrome's fake microphone singing a generated Yaman aroh: recording and analysis, upload and share link, Riyaz scoring, tanpura (also run in CI) |
+| `npm run e2e:sweep` | Opens every screen, library section and raag page in English, Hindi and Bengali on a desktop and a phone, and fails on any page error, failed request, overflow or raw text such as "undefined" (also run in CI) |
 | `npm run lint` | Type check |
 | `npm run eval:pitch` / `eval:sa` / `eval:real` | Accuracy reports |
 | `npm run raag:review` | Writes `docs/raag-review.md`, a checklist for a guru to verify the raag data |

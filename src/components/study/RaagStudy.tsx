@@ -5,7 +5,8 @@
  * can be played: a guide voice for the swaras, with the recorded tanpura,
  * and the recorded tabla for compositions.
  */
-import { useUi } from "../../i18n/ui";
+import { thaatLabel } from "../../i18n/terms";
+import { useUi, useTr } from '../../i18n/ui';
 import { Mic, Play, Square } from "lucide-react";
 import { closeContext } from '../../audio/closeContext';
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -89,6 +90,7 @@ function usePlayer(saHz: number, raag: ComprehensiveRaag) {
 }
 
 export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({ raag, saHz }) => {
+  const L = useTr();
   const { lang } = useLang();
   const u = useUi();
   const [script, setScript] = useState<NoteScript>(lang === "bn" ? "beng" : lang === "en" ? "latin" : "deva");
@@ -130,7 +132,7 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
   };
 
   const scriptPicker = (
-    <div className="st-script" role="radiogroup" aria-label="Notation">
+    <div className="st-script" role="radiogroup" aria-label={L("Notation", "स्वरलिपि", "স্বরলিপি")}>
       {([["deva", "सा रे ग"], ["beng", "সা রে গা"], ["latin", "S R G"]] as [NoteScript, string][]).map(([id, l]) => (
         <button key={id} type="button" role="radio" aria-checked={script === id} onClick={() => setScript(id)}>{l}</button>
       ))}
@@ -141,9 +143,9 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
     <div className="st">
       <div className="st-bar">
         <p className="st-note">
-          The compositions on this page have been prepared for study according to the raag's aroh, avaroh and pakad; they are
-          not traditional bandishes. The guide voice is synthesised. Traditional compositions should be learnt from one's guru,
-          and this material should be verified with one's teacher.
+          {L("The compositions on this page have been prepared for study according to the raag's aroh, avaroh and pakad; they are not traditional bandishes. The guide voice is synthesised. Traditional compositions should be learnt from one's guru, and this material should be verified with one's teacher.",
+            "इस पृष्ठ की रचनाएँ राग के आरोह, अवरोह और पकड़ के अनुसार अध्ययन के लिए तैयार की गई हैं; ये पारंपरिक बंदिशें नहीं हैं। मार्गदर्शक स्वर संश्लेषित है। पारंपरिक रचनाएँ अपने गुरु से सीखें, और इस सामग्री की पुष्टि अपने शिक्षक से करें।",
+            "এই পাতার রচনাগুলি রাগের আরোহ, অবরোহ ও পকড় অনুযায়ী অধ্যয়নের জন্য তৈরি; এগুলি প্রথাগত বন্দিশ নয়। নির্দেশক কণ্ঠ সংশ্লেষিত। প্রথাগত রচনা নিজের গুরুর কাছে শিখুন, এবং এই উপাদান শিক্ষকের সঙ্গে মিলিয়ে নিন।")}
         </p>
         {scriptPicker}
       </div>
@@ -152,7 +154,7 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
       {alaap && (
         <section className="st-sec">
           <h3 className="st-h">{u("stAlaap")}</h3>
-          <p className="st-lede">Alaap is sung in aakar, slowly and without taal. Each stage develops a further region of the raag. The sign ऽ indicates that the swara is sustained.</p>
+          <p className="st-lede">{L("Alaap is sung in aakar, slowly and without taal. Each stage develops a further region of the raag. The sign ऽ indicates that the swara is sustained.", "आलाप आकार में, धीरे और बिना ताल के गाया जाता है। हर चरण राग के एक और क्षेत्र का विस्तार करता है। चिह्न ऽ बताता है कि स्वर ठहराया जाता है।", "আলাপ আকারে, ধীরে ও তাল ছাড়া গাওয়া হয়। প্রতিটি ধাপ রাগের আরও একটি অঞ্চল বিস্তার করে। ঽ চিহ্ন বোঝায় স্বরটি ধরে রাখা হয়।")}</p>
           {alaap.map((stage, si) => {
             const k = `alaap-${si}`;
             return (
@@ -199,17 +201,33 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
             </div>
             {active && player.key!.endsWith(":s") && <p className="st-muted st-small" role="status">{u("stSingAlongNote")}</p>}
 
-            {(c as UserComposition).user && <p className="st-muted">Entered by you{(c as UserComposition).source ? `, ${(c as UserComposition).source}` : ""}.</p>}
+            {(c as UserComposition).user && <p className="st-muted">{L("Entered by you", "आपके द्वारा दर्ज", "আপনার লেখা")}{(c as UserComposition).source ? `, ${(c as UserComposition).source}` : ""}.</p>}
             <dl className="st-basis">
-              <div><dt>Raag</dt><dd>{raag.name.replace(/^Raag\s+/i, "")}, {raag.thaat === "Not defined" ? "no thaat assigned" : `${raag.thaat} thaat`}{raag.vadiGiven === false ? "" : <>; vadi {SYM_NAMES[raag.vadi]}, samvadi {SYM_NAMES[raag.samvadi]}</>}</dd></div>
-              <div><dt>Taal</dt><dd>{taal.name}, {taal.matras} matras in {taal.vibhags.length} vibhags of {taal.vibhags.join(" + ")}; taali on {taal.claps.map((x, i) => (x === "0" ? null : `${x === "X" ? "sam" : x}`)).filter(Boolean).join(", ")}, khali on vibhag {taal.claps.map((x, i) => (x === "0" ? i + 1 : null)).filter(Boolean).join(", ")}</dd></div>
-              <div><dt>Theka</dt><dd className="st-theka">{(() => { let i = 0; return taal.vibhags.map(v => taal.theka.slice(i, (i += v)).map(m => m.join(" ")).join(" ")).join("  |  "); })()}</dd></div>
-              <div><dt>Laya</dt><dd>{c.laya[0].toUpperCase() + c.laya.slice(1)} laya, approximately {c.bpm} matras per minute. The composition begins on sam; in playback the tabla plays one avartan of theka first.</dd></div>
-              <div><dt>Form</dt><dd>{c.id.endsWith("basic-sargam-geet")
-                ? <>The raag's principal phrases (mukhya ang) in their published order, each beginning on a vibhag of Teentaal and sustained to its end. Sthayi: the phrases below taar Sa. Antara: the phrases reaching taar Sa, then the aroh and avaroh.</>
-                : <>Sthayi in the mandra and madhya saptak ({c.sthayi.length} avartans); antara rising to the taar saptak ({c.antara.length} avartans); the sthayi is then repeated.</>}</dd></div>
-              {c.roman && <div><dt>Words</dt><dd>{c.roman}</dd></div>}
-              {c.meaning && <div><dt>Meaning</dt><dd>{c.meaning}</dd></div>}
+              <div><dt>{L("Raag", "राग", "রাগ")}</dt><dd>{raag.name.replace(/^Raag\s+/i, "")}, {raag.thaat === "Not defined" ? u("noThaat") : thaatLabel(raag.thaat, lang)}{raag.vadiGiven === false ? "" : <>; {L("vadi", "वादी", "বাদী")} {SYM_NAMES[raag.vadi]}, {L("samvadi", "संवादी", "সংবাদী")} {SYM_NAMES[raag.samvadi]}</>}</dd></div>
+              <div><dt>{L("Taal", "ताल", "তাল")}</dt><dd>{(() => {
+                const taali = taal.claps.map(x => (x === "0" ? null : `${x === "X" ? L("sam", "सम", "সম") : x}`)).filter(Boolean).join(", ");
+                const khali = taal.claps.map((x, i) => (x === "0" ? i + 1 : null)).filter(Boolean).join(", ");
+                const v = taal.vibhags.join(" + ");
+                return L(`${taal.name}, ${taal.matras} matras in ${taal.vibhags.length} vibhags of ${v}; taali on ${taali}, khali on vibhag ${khali}`,
+                  `${taal.name}, ${taal.matras} मात्राएँ, ${taal.vibhags.length} विभाग (${v}); ताली ${taali} पर, ख़ाली विभाग ${khali} पर`,
+                  `${taal.name}, ${taal.matras} মাত্রা, ${taal.vibhags.length}টি বিভাগ (${v}); তালি ${taali}-তে, খালি বিভাগ ${khali}-তে`);
+              })()}</dd></div>
+              <div><dt>{L("Theka", "ठेका", "ঠেকা")}</dt><dd className="st-theka">{(() => { let i = 0; return taal.vibhags.map(v => taal.theka.slice(i, (i += v)).map(m => m.join(" ")).join(" ")).join("  |  "); })()}</dd></div>
+              <div><dt>{L("Laya", "लय", "লয়")}</dt><dd>{(() => {
+                const ly = c.laya === "vilambit" ? ["Vilambit", "विलंबित", "বিলম্বিত"] : c.laya === "madhya" ? ["Madhya", "मध्य", "মধ্য"] : ["Drut", "द्रुत", "দ্রুত"];
+                return L(`${ly[0]} laya, approximately ${c.bpm} matras per minute. The composition begins on sam; in playback the tabla plays one avartan of theka first.`,
+                  `${ly[1]} लय, लगभग ${c.bpm} मात्रा प्रति मिनट। रचना सम से आरंभ होती है; बजाते समय तबला पहले ठेके का एक आवर्तन बजाता है।`,
+                  `${ly[2]} লয়, মিনিটে প্রায় ${c.bpm} মাত্রা। রচনা সম থেকে শুরু হয়; বাজানোর সময় তবলা প্রথমে ঠেকার একটি আবর্তন বাজায়।`);
+              })()}</dd></div>
+              <div><dt>{L("Form", "रूप", "গঠন")}</dt><dd>{c.id.endsWith("basic-sargam-geet")
+                ? L("The raag's principal phrases (mukhya ang) in their published order, each beginning on a vibhag of Teentaal and sustained to its end. Sthayi: the phrases below taar Sa. Antara: the phrases reaching taar Sa, then the aroh and avaroh.",
+                    "राग के मुख्य अंग उनके प्रचलित क्रम में, हर एक तीनताल के किसी विभाग से आरंभ होकर उसके अंत तक ठहरा हुआ। स्थायी: तार सा से नीचे के वाक्यांश। अंतरा: तार सा तक पहुँचने वाले वाक्यांश, फिर आरोह और अवरोह।",
+                    "রাগের মুখ্য অঙ্গগুলি তাদের প্রচলিত ক্রমে, প্রতিটি তিনতালের একটি বিভাগ থেকে শুরু হয়ে তার শেষ পর্যন্ত ধরে রাখা। স্থায়ী: তার সা-র নিচের বাক্যাংশ। অন্তরা: তার সা পর্যন্ত পৌঁছানো বাক্যাংশ, তারপর আরোহ ও অবরোহ।")
+                : L(`Sthayi in the mandra and madhya saptak (${c.sthayi.length} avartans); antara rising to the taar saptak (${c.antara.length} avartans); the sthayi is then repeated.`,
+                    `स्थायी मंद्र और मध्य सप्तक में (${c.sthayi.length} आवर्तन); अंतरा तार सप्तक तक उठता है (${c.antara.length} आवर्तन); फिर स्थायी दोहराई जाती है।`,
+                    `স্থায়ী মন্দ্র ও মধ্য সপ্তকে (${c.sthayi.length}টি আবর্তন); অন্তরা তার সপ্তকে ওঠে (${c.antara.length}টি আবর্তন); তারপর স্থায়ী আবার গাওয়া হয়।`)}</dd></div>
+              {c.roman && <div><dt>{L("Words", "बोल", "বাণী")}</dt><dd>{c.roman}</dd></div>}
+              {c.meaning && <div><dt>{L("Meaning", "अर्थ", "অর্থ")}</dt><dd>{c.meaning}</dd></div>}
             </dl>
 
             <h4 className="st-part">{u("stSthayi")}</h4>
@@ -217,7 +235,12 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
             <h4 className="st-part">{u("stAntara")}</h4>
             <Swaralipi taal={taal} lines={c.antara} script={script} playing={playing} offset={c.sthayi.length * taal.matras} />
             <p className="st-muted st-small">
-              Under each matra: the swara, {c.kind === "bandish" ? "the syllable, " : ""}and the taal mark (X sam, 0 khali, numbers taali). {script === "latin" ? "–" : "ऽ"}: hold the previous swara{c.kind === "bandish" ? " or syllable" : ""}. Two swaras in one cell share the matra.
+              {(() => {
+                const hold = script === "latin" ? "–" : "ऽ", b = c.kind === "bandish";
+                return L(`Under each matra: the swara, ${b ? "the syllable, " : ""}and the taal mark (X sam, 0 khali, numbers taali). ${hold}: hold the previous swara${b ? " or syllable" : ""}. Two swaras in one cell share the matra.`,
+                  `हर मात्रा के नीचे: स्वर, ${b ? "अक्षर, " : ""}और ताल-चिह्न (X सम, 0 ख़ाली, अंक ताली)। ${hold}: पिछला स्वर${b ? " या अक्षर" : ""} ठहराइए। एक खाने के दो स्वर एक ही मात्रा बाँटते हैं।`,
+                  `প্রতিটি মাত্রার নিচে: স্বর, ${b ? "অক্ষর, " : ""}আর তাল-চিহ্ন (X সম, 0 খালি, সংখ্যা তালি)। ${hold}: আগের স্বর${b ? " বা অক্ষর" : ""} ধরে রাখুন। এক ঘরের দুটি স্বর একই মাত্রা ভাগ করে।`);
+              })()}
             </p>
           </section>
         );
@@ -229,16 +252,16 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
       <section className="st-sec">
         <h3 className="st-h">{u("stFurtherSargam")}</h3>
         <p className="st-lede">
-          These exercises are derived from the aroh and avaroh: ascending movement uses only the swaras of the aroh, descending
-          movement only those of the avaroh, and each phrase ends on a nyas swara. They observe the raag's swaras but not every
-          feature of its chalan, and are therefore offered as exercises, not as phrases of the raag.
+          {L("These exercises are derived from the aroh and avaroh: ascending movement uses only the swaras of the aroh, descending movement only those of the avaroh, and each phrase ends on a nyas swara. They observe the raag's swaras but not every feature of its chalan, and are therefore offered as exercises, not as phrases of the raag.",
+            "ये अभ्यास आरोह और अवरोह से बनाए गए हैं: चढ़ाव में केवल आरोह के स्वर, उतार में केवल अवरोह के स्वर, और हर वाक्यांश न्यास स्वर पर समाप्त होता है। ये राग के स्वरों का पालन करते हैं पर उसके चलन की हर विशेषता का नहीं, इसलिए इन्हें अभ्यास के रूप में दिया गया है, राग के वाक्यांशों के रूप में नहीं।",
+            "এই অনুশীলনগুলি আরোহ ও অবরোহ থেকে তৈরি: আরোহণে শুধু আরোহের স্বর, অবরোহণে শুধু অবরোহের স্বর, এবং প্রতিটি বাক্যাংশ ন্যাস স্বরে শেষ হয়। এগুলি রাগের স্বর মানে কিন্তু তার চলনের প্রতিটি বৈশিষ্ট্য নয়, তাই এগুলি অনুশীলন হিসেবে দেওয়া, রাগের বাক্যাংশ হিসেবে নয়।")}
         </p>
         {extraSargams.map((set, si) => {
           const k = `sargam-${si}`;
           return (
             <div key={si} className="st-stage">
               <div className="st-stage-head">
-                <h4>Set {si + 1}</h4>
+                <h4>{L("Set", "समूह", "দল")} {si + 1}</h4>
                 <button type="button" className="st-play" onClick={() => playPhrases(k, set)}>{player.key === k ? u("stStop") : u("stListen")}</button>
               </div>
               <ol className="st-phrases">{set.map((ph, i) => <li key={i}><Phrase text={ph} script={script} active={player.key === k && player.pos === i} /></li>)}</ol>
@@ -250,13 +273,13 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
 
       <section className="st-sec">
         <h3 className="st-h">{u("stFurtherAlaap")}</h3>
-        <p className="st-lede">Slow phrases with sustained nyas swaras, derived in the same manner. To be sung in aakar.</p>
+        <p className="st-lede">{L("Slow phrases with sustained nyas swaras, derived in the same manner. To be sung in aakar.", "उसी तरह बनाए गए धीमे वाक्यांश, ठहरे हुए न्यास स्वरों के साथ। आकार में गाने के लिए।", "একইভাবে তৈরি ধীর বাক্যাংশ, ধরে রাখা ন্যাস স্বরসহ। আকারে গাওয়ার জন্য।")}</p>
         {extraAlaap.map((set, si) => {
           const k = `more-alaap-${si}`;
           return (
             <div key={si} className="st-stage">
               <div className="st-stage-head">
-                <h4>Set {si + 1}</h4>
+                <h4>{L("Set", "समूह", "দল")} {si + 1}</h4>
                 <button type="button" className="st-play" onClick={() => playPhrases(k, set)}>{player.key === k ? u("stStop") : u("stListen")}</button>
               </div>
               <ol className="st-phrases">{set.map((ph, i) => <li key={i}><Phrase text={ph} script={script} active={player.key === k && player.pos === i} /></li>)}</ol>
@@ -267,7 +290,9 @@ export const RaagStudy: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({
       </section>
 
       {!alaap && (
-        <p className="st-muted">Written alaap and a bandish are at present available for Yaman, Bhupali, Bhairav, Malkauns, Bhimpalasi, Bageshree, Marwa, Puriya and Todi. For this raag, the sargam above is arranged from its mukhya ang, aroh and avaroh; it is an exercise, not a traditional composition.</p>
+        <p className="st-muted">{L("Written alaap and a bandish are at present available for Yaman, Bhupali, Bhairav, Malkauns, Bhimpalasi, Bageshree, Marwa, Puriya and Todi. For this raag, the sargam above is arranged from its mukhya ang, aroh and avaroh; it is an exercise, not a traditional composition.",
+            "लिखित आलाप और बंदिश अभी यमन, भूपाली, भैरव, मालकौंस, भीमपलासी, बागेश्री, मारवा, पूरिया और तोड़ी के लिए उपलब्ध हैं। इस राग के लिए ऊपर की सरगम उसके मुख्य अंग, आरोह और अवरोह से बनाई गई है; यह अभ्यास है, पारंपरिक रचना नहीं।",
+            "লিখিত আলাপ ও বন্দিশ এখন ইমন, ভূপালি, ভৈরব, মালকোষ, ভীমপলশ্রী, বাগেশ্রী, মারোয়া, পূরিয়া ও তোড়ির জন্য আছে। এই রাগের জন্য ওপরের সরগম তার মুখ্য অঙ্গ, আরোহ ও অবরোহ থেকে সাজানো; এটি অনুশীলন, প্রথাগত রচনা নয়।")}</p>
       )}
     </div>
   );

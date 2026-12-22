@@ -6,11 +6,10 @@
 import { WeeklyReport } from './progress/WeeklyReport';
 import React, { useEffect, useMemo, useState } from 'react';
 import { SwaraRing, RiyazThread } from './progress/SwaraRing';
-import { useUi } from '../i18n/ui';
+import { useTr, useUi } from '../i18n/ui';
 import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { Bookmark, Compass, Flame, Hourglass } from 'lucide-react';
 import { loadHistory, onHistoryChange, type PracticeRecord } from '../lib/practiceHistory';
 import { minutesPerDay, practiceStreakDays } from '../lib/stats';
 import { centsBetween } from '../analysis/music';
@@ -22,18 +21,10 @@ const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-full flex items-center justify-center text-center text-xs text-slate-500 px-6">{children}</div>
 );
 
-const Stat: React.FC<{ icon: React.ReactNode; label: string; value: string }> = ({ icon, label, value }) => (
-  <div className="bg-[#0D3A40] p-4 rounded-xl border border-slate-800/80 shadow-lg flex items-center gap-4">
-    <div className="h-10 w-10 shrink-0 rounded-xl bg-[#C9A227]/20 border border-[#C9A227]/30 flex items-center justify-center text-[#D9B45F]">{icon}</div>
-    <div>
-      <span className="text-[9px] font-mono text-slate-500 uppercase tracking-widest block">{label}</span>
-      <span className="text-2xl font-black font-mono text-slate-200">{value}</span>
-    </div>
-  </div>
-);
-
 export const ProgressTab: React.FC = () => {
   const u = useUi();
+  const L = useTr();
+  const HIGHEST = L("Highest", "सबसे ऊँचा", "সবচেয়ে উঁচু");
   const [history, setHistory] = useState<PracticeRecord[]>(() => loadHistory());
   useEffect(() => onHistoryChange(() => setHistory(loadHistory())), []);
 
@@ -75,7 +66,7 @@ export const ProgressTab: React.FC = () => {
     }
     return [...map.values()].sort((a, b) => a.raag.localeCompare(b.raag) || a.exercise.localeCompare(b.exercise));
   }, [history]);
-  const SPEEDS = ["–", "Thah", "Dugun", "Tigun", "Chaugun"];
+  const SPEEDS = ["–", L("Thah", "ठाह", "ঠাহ"), L("Dugun", "दुगुन", "দুগুন"), L("Tigun", "तिगुन", "তিগুন"), L("Chaugun", "चौगुन", "চৌগুন")];
 
   // Range in cents relative to each session's Sa, so different Sa values compare fairly.
   const range = analyses.filter(a => a.lowest && a.highest).slice(-20).map((a, i) => ({
@@ -103,25 +94,19 @@ export const ProgressTab: React.FC = () => {
         <SwaraRing analyses={analyses} />
         <RiyazThread days={minutesPerDay(history, 56)} />
       </section>
-      <div className="hidden">
-        <Stat icon={<Hourglass className="h-5 w-5" />} label="Practice time" value={totalMinutes >= 60 ? `${(totalMinutes / 60).toFixed(1)} h` : totalMinutes >= 1 ? `${Math.round(totalMinutes)} min` : `${Math.round(totalMinutes * 60)} s`} />
-        <Stat icon={<Flame className="h-5 w-5" />} label="Practice streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} />
-        <Stat icon={<Bookmark className="h-5 w-5" />} label="Analysed recordings" value={String(analyses.length)} />
-        <Stat icon={<Compass className="h-5 w-5" />} label="Raags analysed" value={String(raags)} />
-      </div>
 
       <p className="text-[11px] text-slate-500 px-1">
-        Built from what you have saved in this browser: recordings analysed in the Analyzer, Sa checks, Sa sadhana, paltas and timed riyaz sessions.
+        {L("Built from what you have saved in this browser: recordings analysed in the Analyzer, Sa checks, Sa sadhana, paltas and timed riyaz sessions.", "इस ब्राउज़र में सहेजी गई जानकारी से बना: विश्लेषित रिकॉर्डिंग, सा की जाँच, सा साधना, पलटे और समयबद्ध रियाज़ सत्र।", "এই ব্রাউজারে সংরক্ষিত তথ্য থেকে তৈরি: বিশ্লেষিত রেকর্ডিং, সা যাচাই, সা সাধনা, পাল্টা ও সময়-ধরা রেওয়াজের সেশন।")}
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-[#0D3A40] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
           <div>
-            <h4 className="text-sm font-bold text-slate-200">Swara accuracy per recording</h4>
-            <span className="text-[10px] font-mono text-slate-500">Held-note time within ±20 cents (%) and median distance from the swara (cents), last 20 recordings</span>
+            <h4 className="text-sm font-bold text-slate-200">{L("Swara accuracy per recording", "हर रिकॉर्डिंग में स्वरों की शुद्धता", "প্রতিটি রেকর্ডিংয়ে স্বরের নির্ভুলতা")}</h4>
+            <span className="text-[10px] font-mono text-slate-500">{L("Held-note time within ±20 cents (%) and median distance from the swara (cents), last 20 recordings", "±20 सेंट के भीतर ठहरे स्वरों का समय (%) और स्वर से माध्यिका दूरी (सेंट), पिछली 20 रिकॉर्डिंग", "±২০ সেন্টের মধ্যে ধরা স্বরের সময় (%) ও স্বর থেকে মধ্যমা দূরত্ব (সেন্ট), শেষ ২০টি রেকর্ডিং")}</span>
           </div>
           <div className="h-56">
-            {accuracy.length === 0 ? <Empty>Analyse a recording in the Analyzer to see your swara accuracy here.</Empty> : (
+            {accuracy.length === 0 ? <Empty>{L("Analyse a recording in the Analyzer to see your swara accuracy here.", "यहाँ स्वरों की शुद्धता देखने के लिए \"विश्लेषण\" में एक रिकॉर्डिंग जाँचिए।", "এখানে স্বরের নির্ভুলতা দেখতে \"বিশ্লেষণ\"-এ একটি রেকর্ডিং বিশ্লেষণ করুন।")}</Empty> : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={accuracy} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -129,8 +114,8 @@ export const ProgressTab: React.FC = () => {
                   <YAxis yAxisId="pct" domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 9 }} />
                   <YAxis yAxisId="cents" orientation="right" tick={{ fill: '#64748b', fontSize: 9 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Line yAxisId="pct" name="Within ±20 cents (%)" dataKey="within20" stroke="#C9A227" strokeWidth={2} dot connectNulls={false} />
-                  <Line yAxisId="cents" name="Median distance (cents)" dataKey="medianCents" stroke="#8CC7BD" strokeWidth={1.5} dot connectNulls={false} />
+                  <Line yAxisId="pct" name={L("Within ±20 cents (%)", "±20 सेंट के भीतर (%)", "±২০ সেন্টের মধ্যে (%)")} dataKey="within20" stroke="#C9A227" strokeWidth={2} dot connectNulls={false} />
+                  <Line yAxisId="cents" name={L("Median distance (cents)", "माध्यिका दूरी (सेंट)", "মধ্যমা দূরত্ব (সেন্ট)")} dataKey="medianCents" stroke="#8CC7BD" strokeWidth={1.5} dot connectNulls={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -139,18 +124,18 @@ export const ProgressTab: React.FC = () => {
 
         <div className="bg-[#0D3A40] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
           <div>
-            <h4 className="text-sm font-bold text-slate-200">Practice time, last 7 days</h4>
-            <span className="text-[10px] font-mono text-slate-500">Minutes from timed riyaz sessions and analysed recordings</span>
+            <h4 className="text-sm font-bold text-slate-200">{L("Practice time, last 7 days", "अभ्यास का समय, पिछले 7 दिन", "অনুশীলনের সময়, শেষ ৭ দিন")}</h4>
+            <span className="text-[10px] font-mono text-slate-500">{L("Minutes from timed riyaz sessions and analysed recordings", "समयबद्ध रियाज़ और विश्लेषित रिकॉर्डिंग के मिनट", "সময়-ধরা রেওয়াজ ও বিশ্লেষিত রেকর্ডিংয়ের মিনিট")}</span>
           </div>
           <div className="h-56">
-            {totalMinutes === 0 ? <Empty>Start a timed riyaz on the Home tab or analyse a recording to log practice time.</Empty> : (
+            {totalMinutes === 0 ? <Empty>{L("Start a timed riyaz on the Home tab or analyse a recording to log practice time.", "अभ्यास का समय दर्ज करने के लिए \"आज\" में समयबद्ध रियाज़ शुरू करें या कोई रिकॉर्डिंग विश्लेषित करें।", "অনুশীলনের সময় লিখে রাখতে \"আজ\"-এ সময়-ধরা রেওয়াজ শুরু করুন বা একটি রেকর্ডিং বিশ্লেষণ করুন।")}</Empty> : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={week} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                   <XAxis dataKey="label" tick={{ fill: '#64748b', fontSize: 9 }} />
                   <YAxis tick={{ fill: '#64748b', fontSize: 9 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar name="Minutes" dataKey="minutes" fill="#8CC7BD" radius={[4, 4, 0, 0]} maxBarSize={30} />
+                  <Bar name={L("Minutes", "मिनट", "মিনিট")} dataKey="minutes" fill="#8CC7BD" radius={[4, 4, 0, 0]} maxBarSize={30} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -159,11 +144,11 @@ export const ProgressTab: React.FC = () => {
 
         <div className="bg-[#0D3A40] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
           <div>
-            <h4 className="text-sm font-bold text-slate-200">Sa sadhana</h4>
-            <span className="text-[10px] font-mono text-slate-500">Longest steady hold of Sa (s) and its wobble (cents), last 20 sessions</span>
+            <h4 className="text-sm font-bold text-slate-200">{L("Sa sadhana", "सा साधना", "সা সাধনা")}</h4>
+            <span className="text-[10px] font-mono text-slate-500">{L("Longest steady hold of Sa (s) and its wobble (cents), last 20 sessions", "सा का सबसे लंबा स्थिर ठहराव (s) और उसका कंपन (सेंट), पिछले 20 सत्र", "সা-র দীর্ঘতম স্থির ধরে রাখা (s) ও তার কম্পন (সেন্ট), শেষ ২০টি সেশন")}</span>
           </div>
           <div className="h-56">
-            {sadhana.length === 0 ? <Empty>Use "Sa sadhana" in the Analyzer to track how long and how steadily you hold Sa.</Empty> : (
+            {sadhana.length === 0 ? <Empty>{L("Use \"Sa sadhana\" in the Analyzer to track how long and how steadily you hold Sa.", "सा कितनी देर और कितनी स्थिरता से ठहरता है, यह देखने के लिए \"विश्लेषण\" में \"सा साधना\" का उपयोग करें।", "সা কতক্ষণ ও কত স্থিরভাবে ধরে রাখেন তা দেখতে \"বিশ্লেষণ\"-এ \"সা সাধনা\" ব্যবহার করুন।")}</Empty> : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={sadhana} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -171,8 +156,8 @@ export const ProgressTab: React.FC = () => {
                   <YAxis yAxisId="s" tick={{ fill: '#64748b', fontSize: 9 }} />
                   <YAxis yAxisId="c" orientation="right" tick={{ fill: '#64748b', fontSize: 9 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Line yAxisId="s" name="Longest hold (s)" dataKey="hold" stroke="#D9B45F" strokeWidth={2} dot />
-                  <Line yAxisId="c" name="Wobble (cents)" dataKey="wobble" stroke="#8CC7BD" strokeWidth={1.5} dot />
+                  <Line yAxisId="s" name={L("Longest hold (s)", "सबसे लंबा ठहराव (s)", "দীর্ঘতম ধরে রাখা (s)")} dataKey="hold" stroke="#D9B45F" strokeWidth={2} dot />
+                  <Line yAxisId="c" name={L("Wobble (cents)", "कंपन (सेंट)", "কম্পন (সেন্ট)")} dataKey="wobble" stroke="#8CC7BD" strokeWidth={1.5} dot />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -181,19 +166,19 @@ export const ProgressTab: React.FC = () => {
 
         <div className="bg-[#0D3A40] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
           <div>
-            <h4 className="text-sm font-bold text-slate-200">Breath per phrase</h4>
-            <span className="text-[10px] font-mono text-slate-500">Longest and typical phrase between breaths (s), per analysed recording</span>
+            <h4 className="text-sm font-bold text-slate-200">{L("Breath per phrase", "हर वाक्यांश में साँस", "প্রতি বাক্যাংশে শ্বাস")}</h4>
+            <span className="text-[10px] font-mono text-slate-500">{L("Longest and typical phrase between breaths (s), per analysed recording", "साँसों के बीच सबसे लंबा और सामान्य वाक्यांश (s), हर विश्लेषित रिकॉर्डिंग में", "শ্বাসের মাঝে দীর্ঘতম ও সাধারণ বাক্যাংশ (s), প্রতিটি বিশ্লেষিত রেকর্ডিংয়ে")}</span>
           </div>
           <div className="h-56">
-            {breath.length === 0 ? <Empty>Analyse a recording to see how long your phrases are between breaths.</Empty> : (
+            {breath.length === 0 ? <Empty>{L("Analyse a recording to see how long your phrases are between breaths.", "साँसों के बीच आपके वाक्यांश कितने लंबे हैं, यह देखने के लिए कोई रिकॉर्डिंग विश्लेषित करें।", "শ্বাসের মাঝে আপনার বাক্যাংশ কত লম্বা তা দেখতে একটি রেকর্ডিং বিশ্লেষণ করুন।")}</Empty> : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={breath} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                   <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 9 }} />
                   <YAxis tick={{ fill: '#64748b', fontSize: 9 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Line name="Longest phrase (s)" dataKey="longest" stroke="#C9A227" strokeWidth={2} dot />
-                  <Line name="Typical phrase (s)" dataKey="typical" stroke="#8CC7BD" strokeWidth={1.5} dot connectNulls={false} />
+                  <Line name={L("Longest phrase (s)", "सबसे लंबा वाक्यांश (s)", "দীর্ঘতম বাক্যাংশ (s)")} dataKey="longest" stroke="#C9A227" strokeWidth={2} dot />
+                  <Line name={L("Typical phrase (s)", "सामान्य वाक्यांश (s)", "সাধারণ বাক্যাংশ (s)")} dataKey="typical" stroke="#8CC7BD" strokeWidth={1.5} dot connectNulls={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -202,12 +187,12 @@ export const ProgressTab: React.FC = () => {
 
         <div className="lg:col-span-2 bg-[#0D3A40] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-3">
           <div>
-            <h4 className="text-sm font-bold text-slate-200">Laya ladder</h4>
-            <span className="text-[10px] font-mono text-slate-500">Highest speed sung cleanly (score 85+) for each palta and pakad</span>
+            <h4 className="text-sm font-bold text-slate-200">{L("Laya ladder", "लय की सीढ़ी", "লয়ের সিঁড়ি")}</h4>
+            <span className="text-[10px] font-mono text-slate-500">{L("Highest speed sung cleanly (score 85+) for each palta and pakad", "हर पलटे और पकड़ की सबसे तेज़ साफ़ गाई गई लय (85+ अंक)", "প্রতিটি পাল্টা ও পকড়ের সবচেয়ে দ্রুত পরিষ্কার গাওয়া লয় (৮৫+ নম্বর)")}</span>
           </div>
-          {ladder.length === 0 ? <p className="text-xs text-slate-500">Practise a palta in the Paltas tab to start your laya ladder.</p> : (
+          {ladder.length === 0 ? <p className="text-xs text-slate-500">{L("Practise a palta in the Paltas tab to start your laya ladder.", "लय की सीढ़ी शुरू करने के लिए \"रियाज़\" में कोई पलटा गाइए।", "লয়ের সিঁড়ি শুরু করতে \"রেওয়াজ\"-এ একটি পাল্টা অনুশীলন করুন।")}</p> : (
             <div className="overflow-x-auto"><table className="w-full text-xs font-mono whitespace-nowrap">
-              <thead><tr className="text-[9px] uppercase tracking-widest text-slate-500 text-left"><th className="py-1.5">Raag</th><th>Exercise</th><th>Highest clean speed</th><th>Reached</th><th>Attempts</th></tr></thead>
+              <thead><tr className="text-[9px] uppercase tracking-widest text-slate-500 text-left"><th className="py-1.5">{L("Raag", "राग", "রাগ")}</th><th>{L("Exercise", "अभ्यास", "অনুশীলন")}</th><th>{L("Highest clean speed", "सबसे तेज़ साफ़ लय", "সবচেয়ে দ্রুত পরিষ্কার লয়")}</th><th>{L("Reached", "पहुँचे", "পৌঁছেছেন")}</th><th>{L("Attempts", "प्रयास", "চেষ্টা")}</th></tr></thead>
               <tbody>
                 {ladder.map(l => (
                   <tr key={l.raag + l.exercise} className="border-t border-slate-800 text-slate-200">
@@ -221,11 +206,11 @@ export const ProgressTab: React.FC = () => {
 
         <div className="lg:col-span-2 bg-[#0D3A40] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
           <div>
-            <h4 className="text-sm font-bold text-slate-200">Range of held notes</h4>
-            <span className="text-[10px] font-mono text-slate-500">Lowest and highest held note per recording, in semitones from Sa (0 = Sa, 12 = taar Sa, −5 = mandra Pa)</span>
+            <h4 className="text-sm font-bold text-slate-200">{L("Range of held notes", "ठहरे स्वरों का विस्तार", "ধরা স্বরের পরিসর")}</h4>
+            <span className="text-[10px] font-mono text-slate-500">{L("Lowest and highest held note per recording, in semitones from Sa (0 = Sa, 12 = taar Sa, −5 = mandra Pa)", "हर रिकॉर्डिंग का सबसे नीचा और सबसे ऊँचा ठहरा स्वर, सा से सेमिटोन में (0 = सा, 12 = तार सा, −5 = मंद्र प)", "প্রতিটি রেকর্ডিংয়ের সবচেয়ে নিচের ও ওপরের ধরা স্বর, সা থেকে সেমিটোনে (0 = সা, 12 = তার সা, −5 = মন্দ্র পা)")}</span>
           </div>
           <div className="h-48">
-            {range.length === 0 ? <Empty>Your range will appear here after you analyse recordings with held notes.</Empty> : (
+            {range.length === 0 ? <Empty>{L("Your range will appear here after you analyse recordings with held notes.", "ठहरे स्वरों वाली रिकॉर्डिंग विश्लेषित करने के बाद आपका विस्तार यहाँ दिखेगा।", "ধরা স্বরসহ রেকর্ডিং বিশ্লেষণের পরে আপনার পরিসর এখানে দেখা যাবে।")}</Empty> : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={range} margin={{ left: -20, right: 15, top: 10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -233,10 +218,10 @@ export const ProgressTab: React.FC = () => {
                   <YAxis tick={{ fill: '#64748b', fontSize: 9 }} />
                   <Tooltip
                     contentStyle={tooltipStyle}
-                    formatter={(v: any, name: any, p: any) => [`${v} (${name === "Highest" ? p.payload.highLabel : p.payload.lowLabel})`, name]}
+                    formatter={(v: any, name: any, p: any) => [`${v} (${name === HIGHEST ? p.payload.highLabel : p.payload.lowLabel})`, name]}
                   />
-                  <Line name="Highest" dataKey="high" stroke="#D9B45F" strokeWidth={2} dot />
-                  <Line name="Lowest" dataKey="low" stroke="#8CC7BD" strokeWidth={2} dot />
+                  <Line name={HIGHEST} dataKey="high" stroke="#D9B45F" strokeWidth={2} dot />
+                  <Line name={L("Lowest", "सबसे नीचा", "সবচেয়ে নিচু")} dataKey="low" stroke="#8CC7BD" strokeWidth={2} dot />
                 </LineChart>
               </ResponsiveContainer>
             )}

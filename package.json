@@ -18,7 +18,9 @@
     "eval:f0": "tsx eval/f0-eval.ts",
     "eval:raag": "tsx eval/raag-eval.ts",
     "build:site": "vite build",
-    "e2e": "node e2e/flows.mjs"
+    "e2e": "node e2e/flows.mjs",
+    "e2e:mic": "node e2e/make-voice.mjs /tmp/naad-voice.wav && node e2e/mic.mjs /tmp/naad-voice.wav",
+    "e2e:sweep": "node e2e/sweep.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

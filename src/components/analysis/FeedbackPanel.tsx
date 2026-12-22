@@ -42,6 +42,9 @@ export const FeedbackPanel: React.FC<{ m: TakeMeasurements; raagName: string }> 
   // The static website (GitHub Pages) has no server, so written feedback can't run there.
   const staticSite = import.meta.env.VITE_STATIC_SITE === "1";
 
+  // Nothing to offer where there is no server: the measurements stand on their own.
+  if (staticSite) return null;
+
   const request = async () => {
     setState("loading");
     try {
@@ -71,7 +74,7 @@ export const FeedbackPanel: React.FC<{ m: TakeMeasurements; raagName: string }> 
             It is a study aid, not a guru, and it is told never to invent numbers.
           </p>
         </div>
-        {state !== "done" && !staticSite && (
+        {state !== "done" && (
           <button
             type="button"
             onClick={request}
@@ -82,12 +85,6 @@ export const FeedbackPanel: React.FC<{ m: TakeMeasurements; raagName: string }> 
           </button>
         )}
       </div>
-      {staticSite && (
-        <p className="text-xs text-slate-400">
-          This online demo has no server, so written feedback is off. The measurements above are complete without it.
-          Run the app locally with an API key to try it.
-        </p>
-      )}
       {state === "unavailable" && (
         <p className="text-xs text-slate-400">Written feedback isn't set up on this server{reason ? ` (${reason})` : ""}. The measurements above are complete without it.</p>
       )}

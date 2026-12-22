@@ -6,6 +6,7 @@
  * dot shows where the swara sat in your earlier recordings, so you can see
  * it move towards the line.
  */
+import { useTr } from '../../i18n/ui';
 import React, { useMemo } from "react";
 import type { PracticeRecord } from "../../lib/practiceHistory";
 import { SWARA_SYMBOLS } from "../../analysis/summary";
@@ -37,6 +38,7 @@ const pos = (i: number, r: number) => {
 };
 
 export const SwaraRing: React.FC<{ analyses: Analysis[] }> = ({ analyses }) => {
+  const L = useTr();
   const recent = analyses.slice(-5);
   const earlier = analyses.length >= 6 ? analyses.slice(-10, -5) : [];
   const now = useMemo(() => aggregate(recent), [analyses]);
@@ -45,12 +47,12 @@ export const SwaraRing: React.FC<{ analyses: Analysis[] }> = ({ analyses }) => {
 
   return (
     <figure className="sring">
-      <svg viewBox="0 0 520 520" className="sring-svg" role="img" aria-label="How sharp or flat each swara sits in your recent recordings">
+      <svg viewBox="0 0 520 520" className="sring-svg" role="img" aria-label={L("How sharp or flat each swara sits in your recent recordings", "हाल की रिकॉर्डिंग में हर स्वर कितना ऊँचा या नीचा है", "সাম্প্রতিক রেকর্ডিংয়ে প্রতিটি স্বর কতটা চড়া বা খাদে")}>
         <circle cx={CX} cy={CY} r={r(20)} className="sring-band" />
         <circle cx={CX} cy={CY} r={r(-20)} className="sring-band" />
         <circle cx={CX} cy={CY} r={R} className="sring-true" />
-        <text x={pos(7.5, r(20) + 12)[0]} y={pos(7.5, r(20) + 12)[1]} className="sring-scale">+20 sharp</text>
-        <text x={pos(7.5, r(-20) - 12)[0]} y={pos(7.5, r(-20) - 12)[1]} className="sring-scale">−20 flat</text>
+        <text x={pos(7.5, r(20) + 12)[0]} y={pos(7.5, r(20) + 12)[1]} className="sring-scale">+20 {L("sharp", "ऊँचा", "চড়া")}</text>
+        <text x={pos(7.5, r(-20) - 12)[0]} y={pos(7.5, r(-20) - 12)[1]} className="sring-scale">−20 {L("flat", "नीचा", "খাদে")}</text>
         {SWARA_SYMBOLS.map((sym, i) => {
           const [lx, ly] = pos(i, R + 78);
           const a = now.get(sym);
@@ -76,13 +78,13 @@ export const SwaraRing: React.FC<{ analyses: Analysis[] }> = ({ analyses }) => {
           );
         })}
         <text x={CX} y={CY - 6} className="sring-center">{recent.length ? `${recent.length}` : "–"}</text>
-        <text x={CX} y={CY + 20} className="sring-center-s">{recent.length === 1 ? "recent recording" : "recent recordings"}</text>
+        <text x={CX} y={CY + 20} className="sring-center-s">{recent.length === 1 ? L("recent recording", "हाल की रिकॉर्डिंग", "সাম্প্রতিক রেকর্ডিং") : L("recent recordings", "हाल की रिकॉर्डिंग", "সাম্প্রতিক রেকর্ডিং")}</text>
       </svg>
       <figcaption className="sring-cap">
         {recent.length === 0
-          ? "Record a take in the Analyzer and your swaras will appear here: outside the circle when sharp, inside when flat."
-          : <>Each dot is a swara you held, in cents from its true position (the circle): outside is sharp, inside is flat; the band is ±20 cents.
-             The line through a dot shows how much it wavers.{earlier.length ? " Faint dots are your five recordings before these." : ""}</>}
+          ? L("Record a take in the Analyzer and your swaras will appear here: outside the circle when sharp, inside when flat.", "\"विश्लेषण\" में एक रिकॉर्डिंग कीजिए, आपके स्वर यहाँ दिखेंगे: ऊँचे हों तो घेरे के बाहर, नीचे हों तो भीतर।", "\"বিশ্লেষণ\"-এ একটি রেকর্ডিং করুন, আপনার স্বর এখানে দেখা যাবে: চড়া হলে বৃত্তের বাইরে, খাদে হলে ভেতরে।")
+          : <>{L("Each dot is a swara you held, in cents from its true position (the circle): outside is sharp, inside is flat; the band is ±20 cents. The line through a dot shows how much it wavers.", "हर बिंदु आपका ठहराया एक स्वर है, उसके सही स्थान (घेरे) से सेंट में: बाहर ऊँचा, भीतर नीचा; पट्टी ±20 सेंट है। बिंदु से गुज़रती रेखा बताती है कि वह कितना डगमगाता है।", "প্রতিটি বিন্দু আপনার ধরা একটি স্বর, তার সঠিক অবস্থান (বৃত্ত) থেকে সেন্টে: বাইরে চড়া, ভেতরে খাদে; পট্টিটি ±২০ সেন্ট। বিন্দুর মধ্য দিয়ে রেখা দেখায় সেটি কতটা দোলে।")}
+             {earlier.length ? L(" Faint dots are your five recordings before these.", " हल्के बिंदु इनसे पहले की आपकी पाँच रिकॉर्डिंग हैं।", " হালকা বিন্দুগুলি এর আগের আপনার পাঁচটি রেকর্ডিং।") : ""}</>}
       </figcaption>
     </figure>
   );
@@ -90,17 +92,18 @@ export const SwaraRing: React.FC<{ analyses: Analysis[] }> = ({ analyses }) => {
 
 /** One mark per day for the last eight weeks, sized by minutes practised. */
 export const RiyazThread: React.FC<{ days: { day: string; minutes: number }[] }> = ({ days }) => {
+  const L = useTr();
   const max = Math.max(30, ...days.map(d => d.minutes));
   return (
     <figure className="thread">
-      <div className="thread-row" role="img" aria-label={`Practice on ${days.filter(d => d.minutes > 0).length} of the last ${days.length} days`}>
+      <div className="thread-row" role="img" aria-label={L(`Practice on ${days.filter(d => d.minutes > 0).length} of the last ${days.length} days`, `पिछले ${days.length} दिनों में से ${days.filter(d => d.minutes > 0).length} दिन अभ्यास`, `শেষ ${days.length} দিনের মধ্যে ${days.filter(d => d.minutes > 0).length} দিন অনুশীলন`)}>
         {days.map(d => (
           <span key={d.day} className="thread-day" title={`${d.day}: ${Math.round(d.minutes)} min`}>
             <span className="thread-dot" style={{ transform: `scale(${d.minutes > 0 ? 0.35 + 0.65 * Math.min(1, d.minutes / max) : 0.15})`, opacity: d.minutes > 0 ? 1 : 0.35 }} />
           </span>
         ))}
       </div>
-      <figcaption className="sring-cap">The last eight weeks. Each mark is one day; a larger mark indicates a longer riyaz. The most recent day is at the right.</figcaption>
+      <figcaption className="sring-cap">{L("The last eight weeks. Each mark is one day; a larger mark indicates a longer riyaz. The most recent day is at the right.", "पिछले आठ सप्ताह। हर चिह्न एक दिन है; बड़ा चिह्न लंबा रियाज़ दर्शाता है। सबसे हाल का दिन दाईं ओर है।", "শেষ আট সপ্তাহ। প্রতিটি চিহ্ন একটি দিন; বড় চিহ্ন মানে দীর্ঘ রেওয়াজ। সবচেয়ে সাম্প্রতিক দিনটি ডানদিকে।")}</figcaption>
     </figure>
   );
 };

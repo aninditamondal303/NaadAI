@@ -5,6 +5,7 @@
  * matra lit by the player's own clock. Thekas can be edited, since gharanas
  * differ, and are saved in this browser.
  */
+import { useTr } from '../i18n/ui';
 import { BackgroundAudio } from '../audio/background';
 import { closeContext } from '../audio/closeContext';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -142,8 +143,11 @@ const TaalCircle: React.FC<{ taal: Taal; theka: string[][]; matra: number | null
 // ------------------------------------------------------------ tab
 
 export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChange, selectedTuning = "Pa", onTuningChange, initialTaalId = null }) => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const T = t.tp;
+  const L = useTr();
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const getAudio = useAudioContext();
 
   // ---- Sa (scale), shared by tanpura and tabla
@@ -178,7 +182,7 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
       eng.onPluck = s => setPluck([STRING_ORDER.indexOf(s), ++pluckN.current]);
       await eng.loadSamples();
       tanpura.current = eng;
-      setTSource(eng.describeSource());
+      setTSource(eng.describeSource(langRef.current));
       setDroneMode(eng.usesRecordedDrone());
       return eng;
     })();
@@ -190,9 +194,9 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
     const eng = tanpura.current;
     if (!eng) return;
     eng.setOptions({ saHz: baseTonicHz, firstString: first, cycleSec, volume: tVolume });
-    setTSource(eng.describeSource());
+    setTSource(eng.describeSource(lang));
     setDroneMode(eng.usesRecordedDrone());
-  }, [baseTonicHz, first, cycleSec, tVolume]);
+  }, [baseTonicHz, first, cycleSec, tVolume, lang]);
 
   // Lock-screen controls and background playback while anything sounds
   const syncBackground = () => {
@@ -244,9 +248,7 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
       const p = new TaalPlayer(ctx, bus, { taal, bpm, saHz: tablaHz, volume: bVolume });
       p.onMatra = m => setMatra(m);
       await p.loadSamples();
-      setBSource(p.source === "samples"
-        ? `Recorded tabla, retuned so the dayan sits on your ${tablaTune}${p.sourceCredit ? ` (${p.sourceCredit})` : ""}`
-        : "Synthesised tabla (the recordings couldn't be loaded)");
+      setBSource(p.source);
       player.current = p;
       return p;
     })();
@@ -297,7 +299,7 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
         <div className="tp-sa-set">
           <SaKeyboard selected={nearest.note} label={T.keyboard} onPick={i => setSa(i, octave, 0)} />
           <div className="tp-row">
-            <div className="tp-choices" role="radiogroup" aria-label="Octave">
+            <div className="tp-choices" role="radiogroup" aria-label={L("Octave", "सप्तक", "সপ্তক")}>
               {([2, 3] as const).map(o => (
                 <button key={o} type="button" role="radio" aria-checked={octave === o}
                   onClick={() => { setOctave(o); setSa(nearest.note, o, nearest.cents); }}>{T.octave(o)}</button>
@@ -330,7 +332,7 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
             <p className="tp-muted tp-small">{T.firstHelp}</p>
           </div>
           <details className="tp-more">
-            <summary>More settings</summary>
+            <summary>{L("More settings", "और सेटिंग", "আরও সেটিং")}</summary>
           {!droneMode && (
             <label className="tp-range">
               <span>{T.cycle(cycleSec.toFixed(1))}</span>
@@ -379,10 +381,10 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
             <input type="range" min={20} max={320} step={1} value={bpm} onChange={e => setBpm(Number(e.target.value))} />
           </label>
           <details className="tp-more">
-            <summary>More settings</summary>
+            <summary>{L("More settings", "और सेटिंग", "আরও সেটিং")}</summary>
           <div className="tp-field">
-            <span>Tabla tuned to</span>
-            <div className="tp-choices" role="radiogroup" aria-label="Tabla tuned to">
+            <span>{L("Tabla tuned to", "तबला किस स्वर पर मिला", "তবলা কোন স্বরে বাঁধা")}</span>
+            <div className="tp-choices" role="radiogroup" aria-label={L("Tabla tuned to", "तबला किस स्वर पर मिला", "তবলা কোন স্বরে বাঁধা")}>
               {(Object.keys(TABLA_TUNE) as TablaTune[]).map(k => (
                 <button key={k} type="button" role="radio" aria-checked={tablaTune === k} onClick={() => setTablaTune(k)}>
                   {k === "Sa" ? "सा" : k === "Pa" ? "प" : "म"} <small>{westernNote(baseTonicHz * TABLA_TUNE[k]).name}</small>
@@ -394,7 +396,9 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
             <span>{T.volume}</span>
             <input type="range" min={0} max={1} step={0.01} value={bVolume} onChange={e => setBVolume(Number(e.target.value))} />
           </label>
-          {bSource && <p className="tp-muted tp-small">{T.sound}: {bSource}</p>}
+          {bSource && <p className="tp-muted tp-small">{T.sound}: {bSource === "samples"
+            ? L(`Recorded tabla, retuned so the dayan sits on your ${tablaTune}`, `रिकॉर्ड किया गया तबला, दायाँ आपके ${tablaTune === "Sa" ? "सा" : tablaTune === "Pa" ? "प" : "म"} पर मिलाया गया`, `রেকর্ড করা তবলা, ডাঁয়া আপনার ${tablaTune === "Sa" ? "সা" : tablaTune === "Pa" ? "পা" : "মা"}-তে বাঁধা`)
+            : L("Synthesised tabla (the recordings couldn't be loaded)", "संश्लेषित तबला (रिकॉर्डिंग लोड नहीं हो सकीं)", "সংশ্লেষিত তবলা (রেকর্ডিং লোড করা যায়নি)")}</p>}
           </details>
           <p className="tp-muted tp-small">{T.legend}</p>
         </div>
@@ -403,23 +407,24 @@ export const TanpuraTab: React.FC<TanpuraTabProps> = ({ baseTonicHz, onTonicChan
       {/* ---------------- Theka (bols), editable */}
       <section className="tp-theka" aria-labelledby="tp-k-h">
         <div className="tp-head">
-          <h2 id="tp-k-h" className="tp-h2">Theka of {baseTaal.name}{custom ? " (your version)" : ""}</h2>
+          <h2 id="tp-k-h" className="tp-h2">{L(`Theka of ${baseTaal.name}`, `${baseTaal.name} का ठेका`, `${baseTaal.name}-এর ঠেকা`)}{custom ? L(" (your version)", " (आपका रूप)", " (আপনার রূপ)") : ""}</h2>
           {!editing ? (
             <div className="tp-row">
-              <button type="button" className="tp-link" onClick={startEdit}>Edit the bols</button>
-              {custom && <button type="button" className="tp-link" onClick={resetTheka}>Back to the standard theka</button>}
+              <button type="button" className="tp-link" onClick={startEdit}>{L("Edit the bols", "बोल बदलें", "বোল বদলান")}</button>
+              {custom && <button type="button" className="tp-link" onClick={resetTheka}>{L("Back to the standard theka", "मानक ठेके पर लौटें", "প্রচলিত ঠেকায় ফিরুন")}</button>}
             </div>
           ) : (
             <div className="tp-row">
-              <button type="button" className="tp-btn" disabled={!draftOk} onClick={saveEdit}>Save bols</button>
-              <button type="button" className="tp-link" onClick={() => setEditing(false)}>Cancel</button>
+              <button type="button" className="tp-btn" disabled={!draftOk} onClick={saveEdit}>{L("Save bols", "बोल सहेजें", "বোল সংরক্ষণ করুন")}</button>
+              <button type="button" className="tp-link" onClick={() => setEditing(false)}>{L("Cancel", "रद्द करें", "বাতিল")}</button>
             </div>
           )}
         </div>
         {editing && (
           <p className="tp-muted tp-small">
-            Write the bols of each matra, separated by spaces (e.g. "Dha Ge" for two bols in one matra, "-" for a rest).
-            Bols the app can play: Dha, Dhin, Dhi, Na, Ta, Tin, Tu, Ti, Te, Ra, Ge, Ghe, Ga, Ke, Ka, Ki, Kat. Your version is saved in this browser.
+            {L(`Write the bols of each matra, separated by spaces (e.g. "Dha Ge" for two bols in one matra, "-" for a rest). Bols the app can play: Dha, Dhin, Dhi, Na, Ta, Tin, Tu, Ti, Te, Ra, Ge, Ghe, Ga, Ke, Ka, Ki, Kat. Your version is saved in this browser.`,
+              `हर मात्रा के बोल रिक्त स्थान से अलग करके लिखिए (जैसे एक मात्रा में दो बोलों के लिए "Dha Ge", विराम के लिए "-")। ऐप ये बोल बजा सकता है: Dha, Dhin, Dhi, Na, Ta, Tin, Tu, Ti, Te, Ra, Ge, Ghe, Ga, Ke, Ka, Ki, Kat। आपका रूप इसी ब्राउज़र में सहेजा जाता है।`,
+              `প্রতিটি মাত্রার বোল ফাঁকা জায়গা দিয়ে আলাদা করে লিখুন (যেমন এক মাত্রায় দুটি বোলের জন্য "Dha Ge", বিরামের জন্য "-")। অ্যাপ এই বোলগুলি বাজাতে পারে: Dha, Dhin, Dhi, Na, Ta, Tin, Tu, Ti, Te, Ra, Ge, Ghe, Ga, Ke, Ka, Ki, Kat। আপনার রূপ এই ব্রাউজারেই সংরক্ষিত থাকে।`)}
           </p>
         )}
         <div className="tp-grid">

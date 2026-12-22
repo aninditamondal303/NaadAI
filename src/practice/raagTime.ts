@@ -5,9 +5,9 @@
  */
 import type { ComprehensiveRaag } from "../data/allRaags";
 
-/** Parse "(6 PM - 9 PM)" style ranges into [startHour, endHour) in 24-hour time. */
+/** Parse "(6 PM - 9 PM)" or "(9PM to 12AM)" style ranges into [startHour, endHour) in 24-hour time. */
 export function parseTimeRange(time: string): [number, number] | null {
-  const m = /(\d{1,2})\s*(AM|PM)\s*-\s*(\d{1,2})\s*(AM|PM)/i.exec(time);
+  const m = /(\d{1,2})\s*(AM|PM)\s*(?:-|–|to)\s*(\d{1,2})\s*(AM|PM)/i.exec(time);
   if (!m) return null;
   const to24 = (h: number, ap: string) => (h % 12) + (ap.toUpperCase() === "PM" ? 12 : 0);
   return [to24(Number(m[1]), m[2]), to24(Number(m[3]), m[4])];

@@ -24,6 +24,8 @@ describe("time of day", () => {
   it("parses ranges, including ones that cross midnight", () => {
     expect(parseTimeRange("Evening (6 PM - 9 PM)")).toEqual([18, 21]);
     expect(parseTimeRange("Midnight (12 AM - 3 AM)")).toEqual([0, 3]);
+    expect(parseTimeRange("2nd Prahar of the Night (9PM to 12AM)")).toEqual([21, 0]);
+    expect(parseTimeRange("1st Prahar of the Day (6AM to 9AM)")).toEqual([6, 9]);
     expect(parseTimeRange("Late Night (10 PM - 1 AM)")).toEqual([22, 1]);
     expect(parseTimeRange("Monsoon Season")).toBeNull();
     expect(inRange(23, [22, 1])).toBe(true);
@@ -102,5 +104,12 @@ describe("ear training", () => {
       const similar = RAAG_DETAILS[q.answerId].similar.map(s => s.raagId).filter(x => x && RAAG_DETAILS[x]);
       for (const s of similar) expect(q.optionIds).toContain(s);
     }
+  });
+});
+
+describe("raag times in the library", () => {
+  it("gives clock hours for all but a handful of raags sung by season or occasion", () => {
+    const missing = RAAG_LIST.filter(r => !parseTimeRange(r.time));
+    expect(missing.length).toBeLessThanOrEqual(6);
   });
 });

@@ -2,6 +2,7 @@
  * Quick find (Ctrl+K, or the search button): jump to any screen or open any
  * raag by typing a few letters of its name, thaat or swaras.
  */
+import { thaatName } from "../../i18n/terms";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CornerDownLeft, Search } from "lucide-react";
 import type { AppTab } from "../../types";
@@ -17,7 +18,7 @@ type Hit =
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/^raag\s+/, "");
 
 export const CommandBar: React.FC<{ open: boolean; onClose: () => void; onScreen: (t: AppTab) => void; onRaag: (id: string) => void }> = ({ open, onClose, onScreen, onRaag }) => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const u = useUi();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
@@ -29,7 +30,7 @@ export const CommandBar: React.FC<{ open: boolean; onClose: () => void; onScreen
   const hits: Hit[] = useMemo(() => {
     const f = fold(q.trim());
     const screens: Hit[] = [...PRIMARY, ...SECONDARY].map(it => ({ kind: "screen", id: it.id, label: t.tabs[it.id], icon: it.icon }));
-    const raags: Hit[] = RAAG_LIST.map(r => ({ kind: "raag", id: r.id, label: r.name.replace(/^Raag\s+/i, "").replace(/\s*\(.*\)/, ""), sub: `${r.thaat}, ${r.aroha.join(" ")}` }));
+    const raags: Hit[] = RAAG_LIST.map(r => ({ kind: "raag", id: r.id, label: r.name.replace(/^Raag\s+/i, "").replace(/\s*\(.*\)/, ""), sub: `${thaatName(r.thaat, lang)}, ${r.aroha.join(" ")}` }));
     if (!f) return [...screens, ...raags.slice(0, 6)];
     const score = (h: Hit) => {
       const name = fold(h.label);

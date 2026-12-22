@@ -4,6 +4,7 @@
  * a dot below for mandra and above for taar), the words under the swaras
  * and the taal marks (X, 0, 2, 3) under the first matra of each vibhag.
  */
+import { useTr } from '../../i18n/ui';
 import React from "react";
 import { clapAt, type Taal } from "../../data/taals";
 import { parseLine } from "../../practice/swaralipi";
@@ -48,6 +49,7 @@ interface Props {
 }
 
 export const Swaralipi: React.FC<Props> = ({ taal, lines, script, playing, offset }) => {
+  const L = useTr();
   const groups: number[][] = [];
   let start = 0;
   for (const v of taal.vibhags) { groups.push(Array.from({ length: v }, (_, k) => start + k)); start += v; }
@@ -60,7 +62,7 @@ export const Swaralipi: React.FC<Props> = ({ taal, lines, script, playing, offse
     el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }, [row, lines.length, playing === null]);
   return (
-    <div className="sl" role="table" aria-label="Swaralipi" ref={ref}>
+    <div className="sl" role="table" aria-label={L("Swaralipi", "स्वरलिपि", "স্বরলিপি")} ref={ref}>
       {lines.map((line, li) => {
         const matras = parseLine(line.notes);
         const words = line.words?.trim().split(/\s+/);

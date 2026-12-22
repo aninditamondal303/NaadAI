@@ -1,4 +1,6 @@
-import { useUi } from "../../i18n/ui";
+import { useLang } from "../../i18n/lang";
+import { timeLabel } from "../../i18n/terms";
+import { useUi, useTr } from '../../i18n/ui';
 /**
  * Samay chakra: the raags placed on a 24-hour clock by the hours listed for
  * them in the raag library. Each raag is an arc over its hours, stacked in
@@ -11,7 +13,9 @@ import { parseTimeRange } from "../../practice/raagTime";
 
 interface Placed { raag: ComprehensiveRaag; start: number; end: number; lane: number }
 
-const CX = 300, CY = 300, R0 = 118, LANE = 15;
+const CX = 300, CY = 300, R0 = 112, LANE = 15;
+/** Outermost radius the arcs may reach, leaving room for the hour labels. */
+const MAX_R = 300 - 58;
 
 function place(raags: ComprehensiveRaag[]): { placed: Placed[]; lanes: number } {
   const items = raags
@@ -51,40 +55,45 @@ const SKY_BANDS: [number, number, string][] = [
 
 export const SamayChakra: React.FC<{ raags: ComprehensiveRaag[]; onOpen: (r: ComprehensiveRaag) => void }> = ({ raags, onOpen }) => {
   const u = useUi();
+  const L = useTr();
+  const { lang } = useLang();
   const HOUR_LABEL = (h: number) => (h === 0 ? u("clockMidnight") : h === 12 ? u("clockNoon") : h < 12 ? u("clockAm", h) : u("clockPm", h - 12));
   const { placed, lanes } = useMemo(() => place(raags), [raags]);
   const [hover, setHover] = useState<Placed | null>(null);
   const now = new Date();
   const nowH = now.getHours() + now.getMinutes() / 60;
-  const outer = R0 + lanes * LANE + 8;
+  // many raags share the common prahars, so lanes narrow to keep the wheel inside its frame
+  const lane = Math.min(LANE, (MAX_R - 8 - R0) / Math.max(1, lanes));
+  const outer = R0 + lanes * lane + 8;
   const [hx, hy] = pt(nowH, outer + 10);
   const nowRaags = placed.filter(p => [nowH, nowH + 24].some(h => h >= p.start && h < p.end));
   const shown = hover ?? null;
 
   return (
     <div className="sc">
-      <svg viewBox="0 0 600 600" className="sc-svg" role="group" aria-label="Raags by the hour of the day">
+      <svg viewBox="0 0 600 600" className="sc-svg" role="group" aria-label={L("Raags by the hour of the day", "दिन के घंटों के अनुसार राग", "দিনের ঘণ্টা অনুযায়ী রাগ")}>
         {SKY_BANDS.map(([a, b, c]) => <path key={a} d={arc(a, b, (R0 + outer) / 2)} stroke={c} strokeWidth={outer - R0 + 10} fill="none" />)}
         <circle cx={CX} cy={CY} r={R0 - 6} className="sc-inner" />
         {Array.from({ length: 24 }, (_, h) => {
           const [x0, y0] = pt(h, outer + 2);
           const [x1, y1] = pt(h, outer + (h % 3 === 0 ? 12 : 6));
-          const [lx, ly] = pt(h, outer + 28);
+          const [lx, ly] = pt(h, outer + 18);
           return (
             <g key={h}>
               <line x1={x0} y1={y0} x2={x1} y2={y1} className="sc-tick" />
-              {h % 3 === 0 && <text x={lx} y={ly + 4} className="sc-hour">{HOUR_LABEL(h)}</text>}
+              {h % 3 === 0 && <text x={lx} y={ly + 4} className="sc-hour" textAnchor={h === 0 || h === 12 ? "middle" : h < 12 ? "start" : "end"}>{HOUR_LABEL(h)}</text>}
             </g>
           );
         })}
         {placed.map(p => {
-          const r = R0 + p.lane * LANE + LANE / 2;
+          const r = R0 + p.lane * lane + lane / 2;
           const active = nowRaags.includes(p);
           const isHover = hover === p;
           return (
             <path key={p.raag.id} d={arc(p.start + 0.08, p.end - 0.08, r)}
               className={`sc-arc${active ? " sc-now" : ""}${isHover ? " sc-hover" : ""}`}
-              tabIndex={0} role="button" aria-label={`${p.raag.name.replace(/^Raag\s+/i, "")}, ${p.raag.time}`}
+              style={{ strokeWidth: isHover ? Math.max(4, lane * 1.1) : Math.max(1.5, lane * 0.62) }}
+              tabIndex={0} role="button" aria-label={`${p.raag.name.replace(/^Raag\s+/i, "")}, ${timeLabel(p.raag.time, lang)}`}
               onMouseEnter={() => setHover(p)} onMouseLeave={() => setHover(null)}
               onFocus={() => setHover(p)} onBlur={() => setHover(null)}
               onClick={() => onOpen(p.raag)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(p.raag); } }} />
@@ -96,10 +105,10 @@ export const SamayChakra: React.FC<{ raags: ComprehensiveRaag[]; onOpen: (r: Com
           {shown ? shown.raag.name.replace(/^Raag\s+/i, "").replace(/\s*\(.*\)/, "") : `${nowRaags.length}`}
         </text>
         <text x={CX} y={CY + 10} className="sc-center-small">
-          {shown ? shown.raag.time.replace(/\s*\(.*\)/, "") : u("raagsThisHour", nowRaags.length)}
+          {shown ? (lang === "en" ? shown.raag.time.replace(/\s*\(.*\)/, "") : timeLabel(shown.raag.time, lang).replace(/^.*\((.*)\)$/, "$1")) : u("raagsThisHour", nowRaags.length)}
         </text>
         <text x={CX} y={CY + 32} className="sc-center-small sc-center-aroh">
-          {shown ? shown.raag.aroha.join(" ") : now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          {shown ? shown.raag.aroha.join(" ") : now.toLocaleTimeString(lang === "en" ? [] : `${lang}-IN`, { hour: "numeric", minute: "2-digit" })}
         </text>
       </svg>
       <p className="sc-note">

@@ -7,7 +7,7 @@
  *  - Sa sadhana:      hold Sa against the tanpura; length, offset and wobble
  *  - Analyse singing: record or upload; per-swara measurements, breath and pitch curve
  */
-import { useUi } from '../i18n/ui';
+import { useTr, useUi } from '../i18n/ui';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, Headphones, Mic, Play, Square, Upload } from 'lucide-react';
 import { centsBetween, signedCents, westernNote } from '../analysis/music';
@@ -57,6 +57,7 @@ const stopBtn = "btn btn-danger";
 
 const LiveTuner: React.FC<{ saHz: number }> = ({ saHz }) => {
   const mic = useMic();
+  const L = useTr();
   const [running, setRunning] = useState(false);
   const [level, setLevel] = useState(0);
   const [reading, setReading] = useState<{ hz: number; cents: number } | null>(null);
@@ -114,7 +115,7 @@ const LiveTuner: React.FC<{ saHz: number }> = ({ saHz }) => {
       <div className="flex flex-col items-center gap-3 py-4">
         <span className={`text-6xl font-black font-mono ${colour}`}>{label}</span>
         <span className="text-sm font-mono text-slate-400">
-          {reading ? `${signedCents(off)} cents · ${reading.hz.toFixed(1)} Hz` : running ? "Listening..." : "Not listening"}
+          {reading ? `${signedCents(off)} ${L("cents", "सेंट", "সেন্ট")} · ${reading.hz.toFixed(1)} Hz` : running ? L("Listening...", "सुन रहा है...", "শুনছে...") : L("Not listening", "सुन नहीं रहा", "শুনছে না")}
         </span>
         <div className="relative w-full max-w-md h-6 rounded-full bg-slate-900 border border-slate-800">
           <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#D9B45F]" />
@@ -131,11 +132,11 @@ const LiveTuner: React.FC<{ saHz: number }> = ({ saHz }) => {
       </div>
       <div className="flex justify-center">
         {!running
-          ? <button type="button" className={primaryBtn} onClick={start}><Mic className="h-4 w-4" /> Start tuner</button>
-          : <button type="button" className={stopBtn} onClick={stop}><Square className="h-4 w-4 fill-white" /> Stop</button>}
+          ? <button type="button" className={primaryBtn} onClick={start}><Mic className="h-4 w-4" /> {L("Start tuner", "ट्यूनर शुरू करें", "টিউনার চালু করুন")}</button>
+          : <button type="button" className={stopBtn} onClick={stop}><Square className="h-4 w-4 fill-white" /> {L("Stop", "रोकें", "থামান")}</button>}
       </div>
       {mic.error && <p className="text-xs text-rose-300 text-center">{mic.error}</p>}
-      <p className="text-[11px] text-slate-500 text-center">Measured against your Sa: {saHz.toFixed(1)} Hz ({westernNote(saHz).name}).</p>
+      <p className="text-[11px] text-slate-500 text-center">{L("Measured against your Sa", "आपके सा के सापेक्ष मापा गया", "আপনার সা-এর সাপেক্ষে মাপা")}: {saHz.toFixed(1)} Hz ({westernNote(saHz).name}).</p>
     </div>
   );
 };
@@ -144,6 +145,7 @@ const LiveTuner: React.FC<{ saHz: number }> = ({ saHz }) => {
 
 const FindSa: React.FC<{ saHz: number; onTonicChange?: (hz: number) => void }> = ({ saHz, onTonicChange }) => {
   const mic = useMic();
+  const L = useTr();
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(0);
@@ -192,51 +194,54 @@ const FindSa: React.FC<{ saHz: number; onTonicChange?: (hz: number) => void }> =
     <div className="space-y-5">
       <div className={`${card} space-y-5`}>
         <p className="text-sm text-slate-300 text-center max-w-lg mx-auto">
-          Sing your comfortable Sa on "aa" and hold it steadily. Recording stops after {SA_SECONDS} seconds.
-          Keep the tanpura off (or use earphones) so only your voice is measured.
+          {L(`Sing your comfortable Sa on "aa" and hold it steadily. Recording stops after ${SA_SECONDS} seconds. Keep the tanpura off (or use earphones) so only your voice is measured.`,
+            `अपना सहज सा "आ" पर गाइए और स्थिरता से ठहराइए। रिकॉर्डिंग ${SA_SECONDS} सेकंड बाद रुक जाएगी। तानपुरा बंद रखें (या इयरफ़ोन लगाएँ) ताकि केवल आपकी आवाज़ मापी जाए।`,
+            `আপনার স্বচ্ছন্দ সা "আ"-তে গেয়ে স্থিরভাবে ধরে রাখুন। ${SA_SECONDS} সেকেন্ড পরে রেকর্ডিং থামবে। তানপুরা বন্ধ রাখুন (বা ইয়ারফোন ব্যবহার করুন) যাতে শুধু আপনার গলা মাপা হয়।`)}
         </p>
         <div className="flex flex-col items-center gap-3">
           {recording && (
             <>
-              <span className="text-xs font-mono text-[#D9B45F]">Recording {elapsed.toFixed(1)} / {SA_SECONDS} s</span>
+              <span className="text-xs font-mono text-[#D9B45F]">{L("Recording", "रिकॉर्डिंग", "রেকর্ডিং")} {elapsed.toFixed(1)} / {SA_SECONDS} s</span>
               <LevelMeter level={level} />
             </>
           )}
           {!recording
-            ? <button type="button" className={primaryBtn} onClick={start}><Mic className="h-4 w-4" /> Record my Sa</button>
-            : <button type="button" className={stopBtn} onClick={() => void finish()}><Square className="h-4 w-4 fill-white" /> Stop now</button>}
+            ? <button type="button" className={primaryBtn} onClick={start}><Mic className="h-4 w-4" /> {L("Record my Sa", "मेरा सा रिकॉर्ड करें", "আমার সা রেকর্ড করুন")}</button>
+            : <button type="button" className={stopBtn} onClick={() => void finish()}><Square className="h-4 w-4 fill-white" /> {L("Stop now", "अभी रोकें", "এখনই থামান")}</button>}
           {mic.error && <p className="text-xs text-rose-300">{mic.error}</p>}
         </div>
       </div>
 
       {result === "none" && (
         <div className="p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm">
-          No steady note of at least 1 second was found. Try again, holding one note steadily on "aa".
+          {L(`No steady note of at least 1 second was found. Try again, holding one note steadily on "aa".`, `कम से कम 1 सेकंड का कोई स्थिर स्वर नहीं मिला। "आ" पर एक स्वर स्थिरता से ठहराकर फिर प्रयास करें।`, `অন্তত ১ সেকেন্ডের কোনো স্থির স্বর পাওয়া যায়নি। "আ"-তে একটি স্বর স্থিরভাবে ধরে আবার চেষ্টা করুন।`)}
         </div>
       )}
 
       {r && wn && (
         <div className={`${card} space-y-4`}>
-          <h3 className="text-xs font-mono font-bold text-[#D9B45F] uppercase tracking-widest">Your measured Sa</h3>
+          <h3 className="text-xs font-mono font-bold text-[#D9B45F] uppercase tracking-widest">{L("Your measured Sa", "आपका मापा गया सा", "আপনার মাপা সা")}</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono">
             <div className="bg-[#062327]/60 p-4 rounded-xl border border-slate-800">
               <span className="text-[9px] text-slate-500 uppercase block font-bold">Sa</span>
               <span className="text-2xl font-black text-slate-100 block">{r.saHz.toFixed(1)} Hz</span>
-              <span className="text-[10px] text-slate-400">{wn.name} {signedCents(wn.cents)} cents</span>
+              <span className="text-[10px] text-slate-400">{wn.name} {signedCents(wn.cents)} {L("cents", "सेंट", "সেন্ট")}</span>
             </div>
             <div className="bg-[#062327]/60 p-4 rounded-xl border border-slate-800">
-              <span className="text-[9px] text-slate-500 uppercase block font-bold">Held steadily for</span>
+              <span className="text-[9px] text-slate-500 uppercase block font-bold">{L("Held steadily for", "स्थिर ठहराव", "স্থির ধরে রাখা")}</span>
               <span className="text-2xl font-black text-slate-100 block">{r.heldSec.toFixed(1)} s</span>
             </div>
             <div className="bg-[#062327]/60 p-4 rounded-xl border border-slate-800">
-              <span className="text-[9px] text-slate-500 uppercase block font-bold">Wobble</span>
-              <span className="text-2xl font-black text-slate-100 block">±{r.wobbleCents.toFixed(1)} cents</span>
-              <span className="text-[10px] text-slate-400">Median distance from the note's centre</span>
+              <span className="text-[9px] text-slate-500 uppercase block font-bold">{L("Wobble", "कंपन", "কম্পন")}</span>
+              <span className="text-2xl font-black text-slate-100 block">±{r.wobbleCents.toFixed(1)} {L("cents", "सेंट", "সেন্ট")}</span>
+              <span className="text-[10px] text-slate-400">{L("Median distance from the note's centre", "स्वर के केंद्र से माध्यिका दूरी", "স্বরের কেন্দ্র থেকে মধ্যমা দূরত্ব")}</span>
             </div>
           </div>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <p className="text-xs text-slate-400">
-              Your current Sa is {saHz.toFixed(1)} Hz ({westernNote(saHz).name}); this is {Math.abs(diff).toFixed(0)} cents {diff >= 0 ? "higher" : "lower"}.
+              {L(`Your current Sa is ${saHz.toFixed(1)} Hz (${westernNote(saHz).name}); this is ${Math.abs(diff).toFixed(0)} cents ${diff >= 0 ? "higher" : "lower"}.`,
+                `आपका वर्तमान सा ${saHz.toFixed(1)} Hz (${westernNote(saHz).name}) है; यह ${Math.abs(diff).toFixed(0)} सेंट ${diff >= 0 ? "ऊँचा" : "नीचा"} है।`,
+                `আপনার বর্তমান সা ${saHz.toFixed(1)} Hz (${westernNote(saHz).name}); এটি ${Math.abs(diff).toFixed(0)} সেন্ট ${diff >= 0 ? "উঁচু" : "নিচু"}।`)}
             </p>
             {onTonicChange && (
               <button
@@ -245,7 +250,7 @@ const FindSa: React.FC<{ saHz: number; onTonicChange?: (hz: number) => void }> =
                 onClick={() => { onTonicChange(Number(r.saHz.toFixed(2))); setApplied(true); }}
                 className="px-4 py-2 rounded-lg border border-[#C9A227] text-purple-200 hover:bg-[#C9A227] hover:text-white text-xs font-mono font-bold cursor-pointer disabled:opacity-60"
               >
-                {applied ? "Saved as your Sa" : "Use this as my Sa"}
+                {applied ? L("Saved as your Sa", "आपके सा के रूप में सहेजा गया", "আপনার সা হিসেবে সংরক্ষিত") : L("Use this as my Sa", "इसे मेरा सा बनाएँ", "এটিকে আমার সা করুন")}
               </button>
             )}
           </div>
@@ -270,7 +275,8 @@ const DEMO_SA_HZ = 130.81;
 
 const AnalyseSinging: React.FC<{ saHz: number; autoDemo?: boolean }> = ({ saHz, autoDemo = false }) => {
   const mic = useMic();
-  const A = useLang().t.analyzer;
+  const L = useTr();
+  const { t: { analyzer: A }, lang } = useLang();
   const [raagId, setRaagId] = useState("yaman");
   const [saChoice, setSaChoice] = useState<"mine" | "detect">("mine");
   const [recording, setRecording] = useState(false);
@@ -307,15 +313,17 @@ const AnalyseSinging: React.FC<{ saHz: number; autoDemo?: boolean }> = ({ saHz, 
     // The analysis worker takes ownership of the samples, so keep a copy for listening back
     // (up to 5 minutes, to keep memory use reasonable).
     const keep = samples.length <= sampleRate * 300 ? samples.slice() : null;
-    setBusy("Measuring pitch...");
+    setBusy(L("Measuring pitch...", "सुर मापा जा रहा है...", "সুর মাপা হচ্ছে..."));
     setError(null);
     try {
       const r = demo ? RAAG_OPTIONS.find(x => x.id === "yaman")! : raag;
       const { m, track, notes } = await runAnalysis(demo
-        ? { samples, sampleRate, saHz: DEMO_SA_HZ, saChoice: "mine", allowedSwaras: r.allowedSwaras }
-        : { samples, sampleRate, saHz, saChoice, allowedSwaras: r.allowedSwaras });
+        ? { samples, sampleRate, saHz: DEMO_SA_HZ, saChoice: "mine", allowedSwaras: r.allowedSwaras, lang }
+        : { samples, sampleRate, saHz, saChoice, allowedSwaras: r.allowedSwaras, lang });
       if (demo) {
-        notes.unshift(`Demo: a computer-generated Raag Yaman phrase (Sa ${DEMO_SA_HZ} Hz), not a real singer. It includes an andolan on Ga, a meend, a slightly flat Re and a held shuddha Ma, so you can see what the analysis finds. Demo results are not saved.`);
+        notes.unshift(L(`Demo: a computer-generated Raag Yaman phrase (Sa ${DEMO_SA_HZ} Hz), not a real singer. It includes an andolan on Ga, a meend, a slightly flat Re and a held shuddha Ma, so you can see what the analysis finds. Demo results are not saved.`,
+          `डेमो: कंप्यूटर से बना राग यमन का एक वाक्यांश (सा ${DEMO_SA_HZ} Hz), कोई असली गायक नहीं। इसमें ग पर आंदोलन, एक मींड, थोड़ा नीचा रे और ठहरा हुआ शुद्ध म है, ताकि आप देख सकें कि विश्लेषण क्या पकड़ता है। डेमो के परिणाम सहेजे नहीं जाते।`,
+          `ডেমো: কম্পিউটারে তৈরি রাগ ইমনের একটি বাক্যাংশ (সা ${DEMO_SA_HZ} Hz), কোনো আসল শিল্পী নন। এতে গা-তে আন্দোলন, একটি মীড়, সামান্য খাদের রে আর ধরে রাখা শুদ্ধ মা আছে, যাতে দেখতে পান বিশ্লেষণ কী খুঁজে পায়। ডেমোর ফল সংরক্ষিত হয় না।`));
       }
       setResult({ audio: keep ? { samples: keep, sampleRate } : undefined, m, track, raagName: r.name, allowedSwaras: r.allowedSwaras, saNotes: notes });
       if (demo) return;
@@ -343,7 +351,7 @@ const AnalyseSinging: React.FC<{ saHz: number; autoDemo?: boolean }> = ({ saHz, 
         phraseCount: m.phrases.length,
       });
     } catch (e: any) {
-      setError(`Analysis failed: ${e?.message || e}`);
+      setError(L(`Analysis failed: ${e?.message || e}`, `विश्लेषण नहीं हो सका: ${e?.message || e}`, `বিশ্লেষণ করা গেল না: ${e?.message || e}`));
     } finally {
       setBusy(null);
     }
@@ -390,13 +398,15 @@ const AnalyseSinging: React.FC<{ saHz: number; autoDemo?: boolean }> = ({ saHz, 
     if (!file) return;
     setResult(null);
     setError(null);
-    setBusy(`Reading ${file.name}...`);
+    setBusy(L(`Reading ${file.name}...`, `${file.name} पढ़ी जा रही है...`, `${file.name} পড়া হচ্ছে...`));
     try {
       const { samples, sampleRate } = await decodeAudioFile(file);
       await analyse(samples, sampleRate);
     } catch (err: any) {
       setBusy(null);
-      setError(err?.message?.startsWith("Recording is") ? err.message : "Couldn't read this audio file. Try WAV, MP3, M4A or WebM.");
+      setError(err?.message?.startsWith("Recording is")
+        ? L(err.message, "यह रिकॉर्डिंग बहुत लंबी है। कृपया 10 मिनट से छोटी रिकॉर्डिंग चुनें।", "এই রেকর্ডিং খুব লম্বা। অনুগ্রহ করে ১০ মিনিটের কম একটি বেছে নিন।")
+        : L("Couldn't read this audio file. Try WAV, MP3, M4A or WebM.", "यह ऑडियो फ़ाइल पढ़ी नहीं जा सकी। WAV, MP3, M4A या WebM आज़माएँ।", "এই অডিও ফাইলটি পড়া গেল না। WAV, MP3, M4A বা WebM চেষ্টা করুন।"));
     }
   };
 
@@ -405,7 +415,7 @@ const AnalyseSinging: React.FC<{ saHz: number; autoDemo?: boolean }> = ({ saHz, 
   const runDemo = async () => {
     setResult(null);
     setError(null);
-    setBusy("Loading demo recording...");
+    setBusy(L("Loading demo recording...", "डेमो रिकॉर्डिंग लोड हो रही है...", "ডেমো রেকর্ডিং লোড হচ্ছে..."));
     try {
       const res = await fetch(`${import.meta.env.BASE_URL}samples/demo/yaman-demo.wav`);
       if (!res.ok) throw new Error("demo recording not found");
@@ -413,7 +423,7 @@ const AnalyseSinging: React.FC<{ saHz: number; autoDemo?: boolean }> = ({ saHz, 
       await analyse(samples, sampleRate, true);
     } catch (e: any) {
       setBusy(null);
-      setError(`Couldn't load the demo: ${e?.message || e}`);
+      setError(L(`Couldn't load the demo: ${e?.message || e}`, `डेमो लोड नहीं हो सका: ${e?.message || e}`, `ডেমো লোড করা গেল না: ${e?.message || e}`));
     }
   };
 
@@ -443,7 +453,7 @@ const AnalyseSinging: React.FC<{ saHz: number; autoDemo?: boolean }> = ({ saHz, 
         {recording && (
           <div className="az-live">
             <SwaraCanvas className="rz-live" grid={grid} getView={liveView} running={recording}
-              label={`Your voice drawn on the swaras of ${raag.name} while recording`} />
+              label={L(`Your voice drawn on the swaras of ${raag.name} while recording`, `रिकॉर्डिंग के दौरान ${raag.name} के स्वरों पर आपकी आवाज़`, `রেকর্ডিংয়ের সময় ${raag.name}-এর স্বরে আপনার গলা`)} />
             <span className="az-live-note">{A.liveNote}</span>
             <LiveRaagLine guess={liveGuess} />
           </div>
@@ -498,6 +508,7 @@ export const AnalyzerTab: React.FC<AnalyzerTabProps> = ({ baseTonicHz, onTonicCh
   const [mode, setMode] = useState<AnalyzerMode>(initialMode);
   useEffect(() => setMode(initialMode), [initialMode]);
   const { t } = useLang();
+  const L = useTr();
   const A = t.analyzer;
   const modes: AnalyzerMode[] = ["tuner", "scale", "sadhana", "singing"];
 
@@ -519,7 +530,7 @@ export const AnalyzerTab: React.FC<AnalyzerTabProps> = ({ baseTonicHz, onTonicCh
 
       <div className="flex items-center gap-2 text-[11px] text-slate-400 px-1">
         <Headphones className="h-4 w-4 text-[#8CC7BD]" />
-        Use earphones if the tanpura is playing, so it doesn't reach the microphone.
+        {L("Use earphones if the tanpura is playing, so it doesn't reach the microphone.", "तानपुरा बज रहा हो तो इयरफ़ोन लगाएँ, ताकि उसकी आवाज़ माइक्रोफ़ोन तक न पहुँचे।", "তানপুরা বাজলে ইয়ারফোন ব্যবহার করুন, যাতে তার আওয়াজ মাইক্রোফোনে না যায়।")}
       </div>
 
       {mode === "tuner" && <LiveTuner saHz={baseTonicHz} />}

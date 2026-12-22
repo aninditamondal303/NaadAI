@@ -2,6 +2,7 @@
  * Ear training: name the swara (after a Sa reference), or name the raag
  * from a pakad/chalan phrase. Ten questions per round; results are saved.
  */
+import { useTr } from '../../i18n/ui';
 import { closeContext } from '../../audio/closeContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
@@ -18,6 +19,7 @@ const ROUND = 10;
 const shortName = (id: string) => (RAAG_LIST.find(r => r.id === id)?.name ?? id).replace(/^Raag\s+/i, "");
 
 export const EarTraining: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = ({ raag, saHz }) => {
+  const L = useTr();
   const [level, setLevel] = useState<"swara" | "raag">("swara");
   const [q, setQ] = useState<SwaraQuestion | RaagQuestion | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -101,22 +103,24 @@ export const EarTraining: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
     <div className="bg-[#0D3A40] p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-slate-100">Ear training</h3>
+          <h3 className="text-lg font-bold text-slate-100">{L("Ear training", "कान की तालीम", "কানের তালিম")}</h3>
           <p className="text-xs text-slate-400">
-            {level === "swara" ? `You'll hear Sa, then one swara of ${raag.name.replace(/^Raag\s+/i, "")}. Which swara is it?` : "You'll hear Sa, then a pakad or chalan phrase. Which raag is it?"}
+            {level === "swara"
+              ? L(`You'll hear Sa, then one swara of ${raag.name.replace(/^Raag\s+/i, "")}. Which swara is it?`, `पहले सा सुनाई देगा, फिर ${raag.name.replace(/^Raag\s+/i, "")} का एक स्वर। वह कौन-सा स्वर है?`, `প্রথমে সা শুনবেন, তারপর ${raag.name.replace(/^Raag\s+/i, "")}-এর একটি স্বর। সেটি কোন স্বর?`)
+              : L("You'll hear Sa, then a pakad or chalan phrase. Which raag is it?", "पहले सा सुनाई देगा, फिर पकड़ या चलन का एक वाक्यांश। वह कौन-सा राग है?", "প্রথমে সা শুনবেন, তারপর পকড় বা চলনের একটি বাক্যাংশ। সেটি কোন রাগ?")}
           </p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => start("swara")} className="px-3 py-2 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-200 cursor-pointer hover:border-[#C9A227]">New round: swaras</button>
-          <button type="button" onClick={() => start("raag")} className="px-3 py-2 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-200 cursor-pointer hover:border-[#C9A227]">New round: raags</button>
+          <button type="button" onClick={() => start("swara")} className="px-3 py-2 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-200 cursor-pointer hover:border-[#C9A227]">{L("New round: swaras", "नया दौर: स्वर", "নতুন দফা: স্বর")}</button>
+          <button type="button" onClick={() => start("raag")} className="px-3 py-2 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-200 cursor-pointer hover:border-[#C9A227]">{L("New round: raags", "नया दौर: राग", "নতুন দফা: রাগ")}</button>
         </div>
       </div>
 
       {q && !done && (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-slate-400">Question {Math.min(n + (chosen ? 0 : 1), ROUND)} of {ROUND} · {correct} correct</span>
-            <button type="button" onClick={() => play()} className="px-3 py-1.5 rounded-lg bg-[#C9A227] text-white text-xs font-mono font-bold flex items-center gap-1 cursor-pointer"><Play className="h-3.5 w-3.5" /> Play again</button>
+            <span className="text-xs font-mono text-slate-400">{L(`Question ${Math.min(n + (chosen ? 0 : 1), ROUND)} of ${ROUND} · ${correct} correct`, `प्रश्न ${Math.min(n + (chosen ? 0 : 1), ROUND)} / ${ROUND} · ${correct} सही`, `প্রশ্ন ${Math.min(n + (chosen ? 0 : 1), ROUND)} / ${ROUND} · ${correct}টি ঠিক`)}</span>
+            <button type="button" onClick={() => play()} className="px-3 py-1.5 rounded-lg bg-[#C9A227] text-white text-xs font-mono font-bold flex items-center gap-1 cursor-pointer"><Play className="h-3.5 w-3.5" /> {L("Play again", "फिर से सुनें", "আবার শুনুন")}</button>
           </div>
           <div className="flex flex-wrap gap-2">
             {options.map(o => {
@@ -132,10 +136,10 @@ export const EarTraining: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
           {chosen && (
             <div className="flex items-center gap-3 text-xs">
               <span className={chosen === answerId ? "text-emerald-300" : "text-rose-300"}>
-                {chosen === answerId ? "Correct." : `It was ${"answer" in q ? q.answer.label : shortName(q.answerId)}.`}
-                {"phraseText" in q && <span className="text-slate-400 font-mono"> Phrase: {q.phraseText}</span>}
+                {chosen === answerId ? L("Correct.", "सही।", "ঠিক।") : L(`It was ${"answer" in q ? q.answer.label : shortName(q.answerId)}.`, `सही उत्तर: ${"answer" in q ? q.answer.label : shortName(q.answerId)}।`, `সঠিক উত্তর: ${"answer" in q ? q.answer.label : shortName(q.answerId)}।`)}
+                {"phraseText" in q && <span className="text-slate-400 font-mono"> {L("Phrase", "वाक्यांश", "বাক্যাংশ")}: {q.phraseText}</span>}
               </span>
-              <button type="button" onClick={() => next()} className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200 font-mono font-bold cursor-pointer">Next</button>
+              <button type="button" onClick={() => next()} className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200 font-mono font-bold cursor-pointer">{L("Next", "अगला", "পরের")}</button>
             </div>
           )}
         </div>
@@ -143,11 +147,11 @@ export const EarTraining: React.FC<{ raag: ComprehensiveRaag; saHz: number }> = 
 
       {done && (
         <p className="text-sm text-slate-200">
-          Round finished: <b>{correct} of {ROUND}</b> correct.
-          {missed.length > 0 && <> Missed: <span className="font-mono">{(level === "raag" ? missed.map(shortName) : missed).join(", ")}</span>.</>}
+          {L("Round finished", "दौर पूरा", "দফা শেষ")}: <b>{correct} / {ROUND}</b> {L("correct", "सही", "ঠিক")}.
+          {missed.length > 0 && <> {L("Missed", "छूटे", "ভুল হয়েছে")}: <span className="font-mono">{(level === "raag" ? missed.map(shortName) : missed).join(", ")}</span>.</>}
         </p>
       )}
-      <p className="text-[10px] text-slate-500">Swaras are played at equal-tempered positions above your Sa ({saHz.toFixed(1)} Hz) with the app's plucked-string sound.</p>
+      <p className="text-[10px] text-slate-500">{L(`Swaras are played at equal-tempered positions above your Sa (${saHz.toFixed(1)} Hz) with the app's plucked-string sound.`, `स्वर आपके सा (${saHz.toFixed(1)} Hz) के ऊपर समान-स्वरित स्थानों पर, ऐप की तार-ध्वनि में बजाए जाते हैं।`, `স্বরগুলি আপনার সা (${saHz.toFixed(1)} Hz)-এর ওপরে সম-স্বরিত অবস্থানে, অ্যাপের তার-ধ্বনিতে বাজানো হয়।`)}</p>
     </div>
   );
 };

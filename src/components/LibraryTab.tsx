@@ -13,7 +13,9 @@ import { ArrowLeft, Search, ShieldAlert } from 'lucide-react';
 import { RAAG_LIST, type ComprehensiveRaag } from '../data/allRaags';
 import { RAAG_DETAILS } from '../data/raagDetails';
 import { RaagStudy } from './study/RaagStudy';
-import { useUi } from '../i18n/ui';
+import { useTr, useUi } from '../i18n/ui';
+import { useLang } from '../i18n/lang';
+import { jatiLabel, thaatLabel, timeLabel } from '../i18n/terms';
 import { Phrase } from './study/Swaralipi';
 import { angPhrases, MUKHYA_ANG, vishrantiSwaras } from '../data/mukhyaAng';
 import { SamayChakra } from './library/SamayChakra';
@@ -37,6 +39,9 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
 export const LibraryTab: React.FC<{ saHz?: number; openRaagId?: string | null; onOpenTaal?: (id: string) => void }> = ({ saHz = 130.81, openRaagId = null, onOpenTaal }) => {
   const [section, setSection] = useState<"raags" | "taals" | "forms" | "gharanas">("raags");
   const u = useUi();
+  const L = useTr();
+  const { lang } = useLang();
+  const thaatText = (t: string) => (t === "Not defined" ? u("noThaat") : thaatLabel(t, lang));
   const [query, setQuery] = useState("");
   const [thaat, setThaat] = useState("All");
   const [fullOnly, setFullOnly] = useState(false);
@@ -65,7 +70,7 @@ export const LibraryTab: React.FC<{ saHz?: number; openRaagId?: string | null; o
         <button type="button" onClick={() => setViewing(null)} className="lib-back">{u("allRaags")}</button>
         <header className="lib-raag-head">
           <h1 className="lib-title">{shortName(r)}</h1>
-          <p className="lib-intro">{u("rdIntro", r.thaat, r.jati, r.time)}</p>
+          <p className="lib-intro">{u("rdIntro", thaatText(r.thaat), jatiLabel(r.jati, lang), timeLabel(r.time, lang))}</p>
           <RaagHours time={r.time} />
           <button type="button" className="btn btn-ghost lib-compare" onClick={() => {
             const pair = CLOSE_PAIRS.find(p => p.includes(r.id));
@@ -73,7 +78,7 @@ export const LibraryTab: React.FC<{ saHz?: number; openRaagId?: string | null; o
             setComparing([r.id, other]); window.scrollTo({ top: 0 });
           }}><ArrowLeftRight size={16} aria-hidden /> {u("rcCompareWith")}</button>
           <p className="lib-review">
-            {d?.review.status === "reviewed" ? `Reviewed by ${d.review.reviewer}` : u("rdReview")}
+            {d?.review.status === "reviewed" ? L(`Reviewed by ${d.review.reviewer}`, `${d.review.reviewer} द्वारा जाँचा गया`, `${d.review.reviewer} যাচাই করেছেন`) : u("rdReview")}
           </p>
         </header>
 
@@ -83,7 +88,7 @@ export const LibraryTab: React.FC<{ saHz?: number; openRaagId?: string | null; o
           <Row label={u("rdRowAroh")}><span className="font-mono">{r.aroha.join(" ")}</span></Row>
           <Row label={u("rdRowAvaroh")}><span className="font-mono">{r.avaroha.join(" ")}</span></Row>
           <Row label={u("rdRowVadi")}>{r.vadiGiven === false ? u("rdVadiNone") : <>{NAMES[r.vadi]} ({SYM[r.vadi]}) / {NAMES[r.samvadi]} ({SYM[r.samvadi]})</>}</Row>
-          <Row label={u("rdRowTime")}>{r.time}</Row>
+          <Row label={u("rdRowTime")}>{timeLabel(r.time, lang)}</Row>
           {info?.swar && <Row label={u("rdRowSwar")}>{info.swar}</Row>}
           {!d && info?.notes && info.notes.length > 0 && (
             <Row label={u("rdRowNotes")}><ul className="lib-notes">{info.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></Row>
@@ -163,8 +168,8 @@ export const LibraryTab: React.FC<{ saHz?: number; openRaagId?: string | null; o
             <span className="lib-vh">{u("searchRaags")}</span>
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder={u("searchRaags")} />
           </label>
-          <select value={thaat} onChange={e => setThaat(e.target.value)} aria-label="Thaat">
-            {THAATS.map(t => <option key={t} value={t}>{t === "All" ? u("allThaats") : t === "Not defined" ? u("noThaat") : `${t} thaat`}</option>)}
+          <select value={thaat} onChange={e => setThaat(e.target.value)} aria-label={L("Thaat", "थाट", "ঠাট")}>
+            {THAATS.map(t => <option key={t} value={t}>{t === "All" ? u("allThaats") : thaatText(t)}</option>)}
           </select>
           <button type="button" className="btn btn-ghost" onClick={() => setComparing(CLOSE_PAIRS[0])}><ArrowLeftRight size={16} aria-hidden /> {u("rcTitle")}</button>
           <label className="lib-check">
@@ -183,15 +188,15 @@ export const LibraryTab: React.FC<{ saHz?: number; openRaagId?: string | null; o
       {list.length === 0 ? (
         <p className="lib-intro">{u("noMatch")}</p>
       ) : (
-        <section className="lib-index" aria-label="All raags by thaat">
+        <section className="lib-index" aria-label={L("All raags by thaat", "थाट के अनुसार सभी राग", "ঠাট অনুযায়ী সব রাগ")}>
           {byThaat.map(([t, rs]) => (
             <div key={t} className="lib-thaat">
-              <h2>{t === "Not defined" ? u("noThaat") : `${t} thaat`}</h2>
+              <h2>{thaatText(t)}</h2>
               <ul>
                 {rs.map(r => (
                   <li key={r.id}>
                     <button type="button" onClick={() => setViewing(r)}>
-                      <span className="lib-name">{shortName(r).replace(/\s*\(.*\)/, "")}{RAAG_DETAILS[r.id] && <span className="lib-study" title="Has alaap, sargam geet and bandish"> ✦</span>}</span>
+                      <span className="lib-name">{shortName(r).replace(/\s*\(.*\)/, "")}{RAAG_DETAILS[r.id] && <span className="lib-study" title={L("Has alaap, sargam geet and bandish", "आलाप, सरगम गीत और बंदिश सहित", "আলাপ, সরগম গীত ও বন্দিশ সহ")}> ✦</span>}</span>
                       <span className="lib-aroh">{r.aroha.join(" ")}</span>
                     </button>
                   </li>

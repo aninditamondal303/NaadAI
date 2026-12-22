@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { CircleCheck, CircleAlert, ImageDown } from 'lucide-react';
 import { InfoTip } from '../shell/InfoTip';
-import { useUi } from '../../i18n/ui';
+import { useUi, useTr } from '../../i18n/ui';
 import { signedCents, westernNote } from '../../analysis/music';
 import { mmss } from '../../analysis/rules';
 import type { TakeMeasurements } from '../../analysis/summary';
@@ -50,6 +50,7 @@ export const TakeReport: React.FC<TakeReportProps> = ({ audio, m, track, raagNam
   const sa = westernNote(m.saHz);
   const { t } = useLang();
   const u = useUi();
+  const L = useTr();
   const outside = m.swaras.filter(s => s.inRaag === false);
   const [tab, setTab] = useState<ReportTab>("time");
   const allowed = allowedSwaras ?? [0, 2, 4, 5, 7, 9, 11];
@@ -76,7 +77,7 @@ export const TakeReport: React.FC<TakeReportProps> = ({ audio, m, track, raagNam
           </div>
         </div>
         <dl className="tr-figs">
-          <div><dt>{u("trMedian")}</dt><dd>{m.medianAbsDeviationCents === null ? "–" : `${m.medianAbsDeviationCents.toFixed(1)}`}<small> cents</small></dd></div>
+          <div><dt>{u("trMedian")}</dt><dd>{m.medianAbsDeviationCents === null ? "–" : `${m.medianAbsDeviationCents.toFixed(1)}`}<small> {L("cents", "सेंट", "সেন্ট")}</small></dd></div>
           <div><dt>{u("trLongest")}</dt><dd>{m.longestPhraseSec === null ? "–" : m.longestPhraseSec.toFixed(1)}<small> s</small></dd></div>
           <div><dt>{u("trHeldNotes")}</dt><dd>{fmtSec(m.heldSec)}</dd></div>
           <div><dt>{u("trRange")}</dt><dd>{m.lowestNote && m.highestNote ? `${m.lowestNote.label}–${m.highestNote.label}` : "–"}</dd></div>
@@ -96,7 +97,7 @@ export const TakeReport: React.FC<TakeReportProps> = ({ audio, m, track, raagNam
           {tabs.map(([id, label]) => (
             <button key={id} type="button" role="tab" id={`tr-tab-${id}`} aria-selected={tab === id} aria-controls={`tr-panel-${id}`}
               aria-current={tab === id ? "true" : undefined} onClick={() => setTab(id)}>
-              {label}{id === "swaras" && outside.length > 0 ? <span className="tr-dot" aria-label="has swaras outside the raag" /> : null}
+              {label}{id === "swaras" && outside.length > 0 ? <span className="tr-dot" aria-label={L("has swaras outside the raag", "राग के बाहर के स्वर हैं", "রাগের বাইরের স্বর আছে")} /> : null}
             </button>
           ))}
         </div>

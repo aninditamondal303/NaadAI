@@ -45,15 +45,16 @@ export function swaraTendencies(history: PracticeRecord[]): SwaraTendency[] {
 }
 
 /** Swaras with enough data that are often off or unsteady, worst first. Sa is excluded (it has Sa sadhana). */
-export function weakSwaras(history: PracticeRecord[]): (SwaraTendency & { reason: string })[] {
+export function weakSwaras(history: PracticeRecord[], lang: "en" | "hi" | "bn" = "en"): (SwaraTendency & { reason: string })[] {
+  const L = (en: string, hi: string, bn: string) => (lang === "hi" ? hi : lang === "bn" ? bn : en);
   return swaraTendencies(history)
     .filter(t => t.heldSec >= MIN_SWARA_SEC && t.semitone !== 0)
     .map(t => {
       const off = Math.abs(t.deviationCents) > OFF_CENTS;
       const wob = t.wobbleCents > WOBBLE_CENTS;
       const reason = [
-        off ? `${Math.abs(t.deviationCents).toFixed(0)} cents ${t.deviationCents > 0 ? "sharp" : "flat"} on average` : "",
-        wob ? `wobbles ±${t.wobbleCents.toFixed(0)} cents` : "",
+        off ? L(`${Math.abs(t.deviationCents).toFixed(0)} cents ${t.deviationCents > 0 ? "sharp" : "flat"} on average`, `औसतन ${Math.abs(t.deviationCents).toFixed(0)} सेंट ${t.deviationCents > 0 ? "ऊँचा" : "नीचा"}`, `গড়ে ${Math.abs(t.deviationCents).toFixed(0)} সেন্ট ${t.deviationCents > 0 ? "চড়া" : "খাদে"}`) : "",
+        wob ? L(`wobbles ±${t.wobbleCents.toFixed(0)} cents`, `±${t.wobbleCents.toFixed(0)} सेंट कंपन`, `±${t.wobbleCents.toFixed(0)} সেন্ট কম্পন`) : "",
       ].filter(Boolean).join(", ");
       return { ...t, reason, badness: (off ? Math.abs(t.deviationCents) - OFF_CENTS : 0) + (wob ? t.wobbleCents - WOBBLE_CENTS : 0) };
     })

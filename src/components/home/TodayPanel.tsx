@@ -27,7 +27,7 @@ function loadDone(): Record<string, boolean> {
 }
 
 export const TodayPanel: React.FC<Props> = ({ onGo, onOpenRaag }) => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const u = useUi();
   const h = t.home;
   const [history, setHistory] = useState<PracticeRecord[]>(() => loadHistory());
@@ -45,7 +45,7 @@ export const TodayPanel: React.FC<Props> = ({ onGo, onOpenRaag }) => {
 
   const prahar = praharFor(hour);
   const nowRaags = raagsForHour(RAAG_LIST, hour);
-  const plan = useMemo(() => buildPlan(history, RAAG_LIST, minutes), [history, minutes, hour]);
+  const plan = useMemo(() => buildPlan(history, RAAG_LIST, minutes, new Date(), lang), [history, minutes, hour, lang]);
   const streak = practiceStreakDays(history);
   const hasData = history.length > 0;
 

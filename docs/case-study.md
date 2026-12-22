@@ -91,6 +91,9 @@ accuracy"), and the synthetic benchmarks run in CI on every push.
   - scoring, sharing, the weekly report, raag comparison and guru phrases
 - **End-to-end tests:** `e2e/flows.mjs` drives the real site in Chrome on
   every push, at desktop and phone sizes, and fails on any page error.
+  `e2e/mic.mjs` feeds Chrome's fake microphone a generated sung phrase to
+  test recording, analysis, sharing and Riyaz scoring, and `e2e/sweep.mjs`
+  opens every screen and all 125 raag pages in three languages.
 - **Accessibility and speed:** Lighthouse (mobile) scores 100 for
   accessibility, best practices and SEO. Tabs load on demand, so the welcome
   page becomes usable quickly.

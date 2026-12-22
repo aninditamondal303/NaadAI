@@ -276,7 +276,7 @@
 .sc-svg { width: min(100%, 44rem); height: auto; overflow: visible; }
 .sc-inner { fill: rgba(13,18,48,0.6); stroke: rgba(243,236,223,0.12); }
 .sc-tick { stroke: rgba(243,236,223,0.35); stroke-width: 1; }
-.sc-hour { font: 400 13px var(--font-sans); fill: rgba(243,236,223,0.6); text-anchor: middle; }
+.sc-hour { font: 400 13px var(--font-sans); fill: rgba(243,236,223,0.6); }
 .sc-arc { fill: none; stroke: rgba(159,179,230,0.42); stroke-width: 9; stroke-linecap: round; cursor: pointer; transition: stroke 120ms ease-out, stroke-width 120ms ease-out; }
 .sc-arc.sc-now { stroke: rgba(217,180,95,0.8); }
 .sc-arc.sc-hover, .sc-arc:focus-visible { stroke: #D9B45F; stroke-width: 12; outline: none; }

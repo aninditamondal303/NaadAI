@@ -1,4 +1,5 @@
 /** Choosing or adding a singer, in the welcome page's night colours. */
+import { useTr } from '../../i18n/ui';
 import React from "react";
 import { ProfilePicker } from "../ProfilePicker";
 import type { SingerProfile } from "../../lib/profiles";
@@ -8,6 +9,7 @@ import { useLang } from "../../i18n/lang";
 import { LangPicker } from "../../i18n/LangPicker";
 
 export const SingerGate: React.FC<{ onBack: () => void; onChosen: (p: SingerProfile) => void }> = ({ onBack, onChosen }) => {
+  const L = useTr();
   const sky = SKIES.night;
   const { lang, t } = useLang();
   const vars = {
@@ -19,7 +21,7 @@ export const SingerGate: React.FC<{ onBack: () => void; onChosen: (p: SingerProf
     <div className="ln ln-gate" style={vars} lang={lang}>
       <header className="ln-top">
         <span className="ln-mark"><span className="ln-mark-deva">{lang === "bn" ? "নাদ" : "नाद"}</span> Naad AI</span>
-        <nav className="ln-nav" aria-label="Page">
+        <nav className="ln-nav" aria-label={L("Page", "पृष्ठ", "পাতা")}>
           <LangPicker />
           <button type="button" className="ln-open" onClick={onBack}>{t.gate.back}</button>
         </nav>

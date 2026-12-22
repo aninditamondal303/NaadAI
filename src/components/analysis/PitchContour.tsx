@@ -2,6 +2,7 @@
  * The measured pitch over time, drawn on a sargam grid (cents above Sa).
  * Gaps are silence or breath. Nothing is smoothed or invented.
  */
+import { useTr } from '../../i18n/ui';
 import React, { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { centsBetween } from '../../analysis/music';
@@ -13,6 +14,7 @@ const MAX_POINTS = 4000;
 export interface ContourMark { startSec: number; durSec: number; kind: "flag" | "oscillation" }
 
 export const PitchContour: React.FC<{ track: PitchTrack; saHz: number; allowedSwaras?: number[]; marks?: ContourMark[] }> = ({ track, saHz, allowedSwaras, marks = [] }) => {
+  const L = useTr();
   const { data, minC, maxC } = useMemo(() => {
     const step = Math.max(1, Math.ceil(track.frames.length / MAX_POINTS));
     const pts: { t: number; c: number | null }[] = [];
@@ -59,7 +61,7 @@ export const PitchContour: React.FC<{ track: PitchTrack; saHz: number; allowedSw
           <YAxis domain={[lo, hi]} tick={false} width={36} />
           <Tooltip
             contentStyle={{ background: "#062327", border: "1px solid #334155", fontSize: 11 }}
-            formatter={(v: any) => [`${v} cents above Sa`, "Pitch"]}
+            formatter={(v: any) => [L(`${v} cents above Sa`, `सा से ${v} सेंट ऊपर`, `সা থেকে ${v} সেন্ট ওপরে`), L("Pitch", "सुर", "সুর")]}
             labelFormatter={(l: any) => `${l} s`}
           />
           <Line type="linear" dataKey="c" stroke="#8CC7BD" dot={false} strokeWidth={1.5} isAnimationActive={false} connectNulls={false} />

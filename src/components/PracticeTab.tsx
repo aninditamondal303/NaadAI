@@ -15,7 +15,8 @@ import { TanpuraEngine, firstStringForRaag } from '../audio/tanpura';
 import { RAAG_LIST } from '../data/allRaags';
 import { RAAG_DETAILS } from '../data/raagDetails';
 import { pakadFor } from '../data/pakad';
-import { useUi } from '../i18n/ui';
+import { useTr, useUi } from '../i18n/ui';
+import { useLang } from '../i18n/lang';
 import { addRecord, loadHistory, newId, onHistoryChange, type PracticeRecord } from '../lib/practiceHistory';
 import { parseSargam, type SargamToken } from '../practice/notation';
 import { generatePaltas, LAYAS, SHUDDHA_SWARAS, UNLOCK_SCORE } from '../practice/paltas';
@@ -25,6 +26,25 @@ import { SurMilao } from './practice/SurMilao';
 import { GuruShishya } from './practice/GuruShishya';
 import { EarTraining } from './practice/EarTraining';
 import { weakSwaraPalta, weakSwaras } from '../practice/weakSwaras';
+
+/** Exercise names in Hindi and Bengali, by exercise id (English comes from the exercise itself). */
+const EX_NAMES: Record<string, [string, string]> = {
+  "aroh-avaroh": ["आरोह–अवरोह", "আরোহ–অবরোহ"],
+  doubled: ["हर स्वर दो बार (सा सा, रे रे)", "প্রতিটি স্বর দুবার (সা সা, রে রে)"],
+  pairs: ["दो-स्वरों के समूह", "দুই স্বরের দল"],
+  threes: ["तीन-स्वरों के समूह", "তিন স্বরের দল"],
+  fours: ["चार-स्वरों के समूह", "চার স্বরের দল"],
+  fives: ["पाँच-स्वरों के समूह", "পাঁচ স্বরের দল"],
+  skip: ["एक छोड़कर (1-3)", "একটি বাদ দিয়ে (1-3)"],
+  "back-and-on": ["एक कदम पीछे (1-2-1)", "এক পা পিছিয়ে (1-2-1)"],
+  "one-three-two": ["टेढ़ी चाल (1-3-2)", "আঁকাবাঁকা (1-3-2)"],
+  "up-and-back": ["ऊपर और वापस (1-2-3-2-1)", "ওপরে ও ফিরে (1-2-3-2-1)"],
+  turn: ["घुमाव (1-2-1-2-3)", "ঘোরানো (1-2-1-2-3)"],
+  "sa-leaps": ["सा से छलाँग (सा रे सा, सा ग सा)", "সা থেকে লাফ (সা রে সা, সা গা সা)"],
+  pakad: ["पकड़", "পকড়"],
+  shuddha: ["शुद्ध स्वर (मूल पलटे)", "শুদ্ধ স্বর (মৌলিক পাল্টা)"],
+};
+const LAYA_NAMES: Record<number, [string, string]> = { 1: ["ठाह", "ঠাহ"], 2: ["दुगुन", "দুগুন"], 3: ["तिगुन", "তিগুন"], 4: ["चौगुन", "চৌগুন"] };
 
 interface Props { baseTonicHz: number; initialMode?: "palta" | "pakad" | "ear" | "match" | "guru" }
 
@@ -62,6 +82,10 @@ function click(ctx: AudioContext, when: number, accent: boolean) {
 
 export const PracticeTab: React.FC<Props> = ({ baseTonicHz, initialMode = "palta" }) => {
   const u = useUi();
+  const tr = useTr();
+  const { lang } = useLang();
+  const exName = (id: string, en: string) => { const t = EX_NAMES[id]; return t && lang !== "en" ? t[lang === "hi" ? 0 : 1] : en; };
+  const layaName = (speed: number) => { const t = LAYA_NAMES[speed]; return t && lang !== "en" ? t[lang === "hi" ? 0 : 1] : LAYAS[speed - 1].name; };
   const mic = useMic();
   const [raagId, setRaagId] = useState("shuddha");
   const [kind, setKind] = useState<"palta" | "pakad" | "ear" | "match" | "guru">(initialMode);
@@ -87,12 +111,12 @@ export const PracticeTab: React.FC<Props> = ({ baseTonicHz, initialMode = "palta
     }
     const base = generatePaltas(raag).map(p => ({ id: p.id, name: p.name, description: p.description, tokens: p.notes as SargamToken[] }));
     // Paltas focused on the singer's own weak swaras (from their measurements)
-    const weak = weakSwaras(history).flatMap(w => {
+    const weak = weakSwaras(history, lang).flatMap(w => {
       const notes = weakSwaraPalta(raag, w.semitone);
-      return notes ? [{ id: `weak-${w.semitone}`, name: `Weak swara: ${w.name}`, description: `Your ${w.name} ${w.reason}. ${notes.map(n => n.label).join(" ")}`, tokens: notes as SargamToken[] }] : [];
+      return notes ? [{ id: `weak-${w.semitone}`, name: tr(`Weak swara: ${w.name}`, `कमज़ोर स्वर: ${w.name}`, `দুর্বল স্বর: ${w.name}`), description: `${tr(`Your ${w.name}`, `आपका ${w.name}`, `আপনার ${w.name}`)} ${w.reason}. ${notes.map(n => n.label).join(" ")}`, tokens: notes as SargamToken[] }] : [];
     });
     return [...weak, ...base];
-  }, [raag, kind, pakad, history]);
+  }, [raag, kind, pakad, history, lang]);
   const exercise = exercises.find(e => e.id === exerciseId) ?? exercises[0];
 
   useEffect(() => { setExerciseId(kind === "pakad" ? "pakad" : "aroh-avaroh"); }, [kind, raagId]);
@@ -252,7 +276,7 @@ export const PracticeTab: React.FC<Props> = ({ baseTonicHz, initialMode = "palta
           {exercises.map(e => (
             <button key={e.id} type="button" disabled={running} onClick={() => setExerciseId(e.id)}
               aria-current={exercise?.id === e.id ? "true" : undefined} className="pr-ex">
-              <span className="pr-ex-name">{e.name}</span>
+              <span className="pr-ex-name">{exName(e.id, e.name)}</span>
               <span className="pr-ex-notes">{e.description}</span>
               <span className="pr-ex-best">
                 {best[e.id] ? u("bestSpeed", LAYAS[best[e.id] - 1].name) : u("bestNone")}
@@ -274,24 +298,24 @@ export const PracticeTab: React.FC<Props> = ({ baseTonicHz, initialMode = "palta
                 const locked = l.speed > unlockedUpTo;
                 return (
                   <button key={l.speed} type="button" disabled={running || locked} onClick={() => setSpeed(l.speed)}
-                    title={locked ? `Score ${UNLOCK_SCORE}+ at ${LAYAS[l.speed - 2].name} to unlock` : undefined}
+                    title={locked ? tr(`Score ${UNLOCK_SCORE}+ at ${layaName(l.speed - 1)} to unlock`, `खोलने के लिए ${layaName(l.speed - 1)} में ${UNLOCK_SCORE}+ अंक लाइए`, `খুলতে ${layaName(l.speed - 1)}-তে ${UNLOCK_SCORE}+ পান`) : undefined}
                     className={`px-3 py-2 rounded-lg border text-xs font-mono font-bold flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed ${speed === l.speed ? "bg-[#8CC7BD] border-[#8CC7BD] text-slate-950" : locked ? "border-slate-800 text-slate-600" : "border-slate-700 text-slate-200"}`}>
-                    {locked && <Lock className="h-3 w-3" />}{l.name}
+                    {locked && <Lock className="h-3 w-3" />}{layaName(l.speed)}
                   </button>
                 );
               })}
             </div>
             {!running
-              ? <button type="button" onClick={start} disabled={tooFast} className="px-5 py-2.5 rounded-xl bg-[#D9B45F] text-slate-950 font-mono text-xs font-black uppercase flex items-center gap-2 cursor-pointer disabled:opacity-50"><Mic className="h-4 w-4" /> Start ({COUNT_IN}-beat count-in)</button>
-              : <button type="button" onClick={stop} className="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-mono text-xs font-bold uppercase flex items-center gap-2 cursor-pointer"><Square className="h-4 w-4 fill-white" /> Stop</button>}
+              ? <button type="button" onClick={start} disabled={tooFast} className="px-5 py-2.5 rounded-xl bg-[#D9B45F] text-slate-950 font-mono text-xs font-black uppercase flex items-center gap-2 cursor-pointer disabled:opacity-50"><Mic className="h-4 w-4" /> {tr(`Start (${COUNT_IN}-beat count-in)`, `शुरू करें (${COUNT_IN} मात्रा की गिनती)`, `শুরু করুন (${COUNT_IN} মাত্রার গোনা)`)}</button>
+              : <button type="button" onClick={stop} className="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-mono text-xs font-bold uppercase flex items-center gap-2 cursor-pointer"><Square className="h-4 w-4 fill-white" /> {tr("Stop", "रोकें", "থামান")}</button>}
           </div>
-          {tooFast && <p className="text-xs text-amber-300">Notes would be shorter than {MIN_NOTE_SEC * 1000} ms at this beat and speed, which is too short to score reliably. Lower the beat.</p>}
+          {tooFast && <p className="text-xs text-amber-300">{tr(`Notes would be shorter than ${MIN_NOTE_SEC * 1000} ms at this beat and speed, which is too short to score reliably. Lower the beat.`, `इस लय और गति पर स्वर ${MIN_NOTE_SEC * 1000} ms से छोटे होंगे, जो ठीक से जाँचने के लिए बहुत कम है। लय धीमी कीजिए।`, `এই লয় ও গতিতে স্বর ${MIN_NOTE_SEC * 1000} ms-এর চেয়ে ছোট হবে, যা ঠিকভাবে যাচাইয়ের পক্ষে খুব কম। লয় কমান।`)}</p>}
 
           <div className="flex flex-wrap gap-1.5">
             {exercise.tokens.map((t, i) => t.kind === "break"
               ? <span key={i} className="w-4" />
               : (
-                <div key={i} title={scores[i]?.deviationCents != null ? `${signedCents(scores[i]!.deviationCents!)} cents` : undefined}
+                <div key={i} title={scores[i]?.deviationCents != null ? `${signedCents(scores[i]!.deviationCents!)} ${tr("cents", "सेंट", "সেন্ট")}` : undefined}
                   className={`min-w-[2.5rem] px-2 py-1.5 rounded-lg border text-center font-mono text-sm font-bold ${gradeClass(scores[i], i)}`}>
                   {t.label}
                   {scores[i]?.deviationCents != null && <span className="block text-[9px] font-normal opacity-80">{signedCents(scores[i]!.deviationCents!)}</span>}
@@ -301,26 +325,26 @@ export const PracticeTab: React.FC<Props> = ({ baseTonicHz, initialMode = "palta
 
           {finalScore !== null && (
             <div className="p-4 rounded-xl border border-slate-700 bg-[#062327]/60 text-sm text-slate-200">
-              Score: <b>{finalScore.toFixed(0)}</b> at {LAYAS[speed - 1].name}, {bpm} beats per minute.{" "}
+              {tr("Score", "अंक", "নম্বর")}: <b>{finalScore.toFixed(0)}</b> {tr(`at ${layaName(speed)}, ${bpm} beats per minute.`, `(${layaName(speed)}, प्रति मिनट ${bpm} मात्रा)।`, `(${layaName(speed)}, মিনিটে ${bpm} মাত্রা)।`)}{" "}
               {finalScore >= UNLOCK_SCORE
-                ? speed < 4 ? `${LAYAS[speed].name} is now unlocked.` : "That's the top of the laya ladder."
-                : `Reach ${UNLOCK_SCORE} to unlock the next speed.`}
+                ? speed < 4 ? tr(`${layaName(speed + 1)} is now unlocked.`, `अब ${layaName(speed + 1)} खुल गया।`, `এখন ${layaName(speed + 1)} খুলে গেছে।`) : tr("That's the top of the laya ladder.", "यह लय की सबसे ऊँची सीढ़ी है।", "এটাই লয়ের সর্বোচ্চ ধাপ।")
+                : tr(`Reach ${UNLOCK_SCORE} to unlock the next speed.`, `अगली लय खोलने के लिए ${UNLOCK_SCORE} तक पहुँचिए।`, `পরের লয় খুলতে ${UNLOCK_SCORE}-এ পৌঁছান।`)}
             </div>
           )}
           {mic.error && <p className="text-xs text-rose-300">{mic.error}</p>}
 
           {lastRuns.length > 0 && (
             <div className="text-[11px] text-slate-400 space-y-0.5">
-              <span className={label}>Recent attempts</span>
+              <span className={label}>{tr("Recent attempts", "हाल के प्रयास", "সাম্প্রতিক চেষ্টা")}</span>
               {lastRuns.map(r => (
                 <span key={r.id} className="block font-mono">
-                  {new Date(r.dateIso).toLocaleDateString()} · {LAYAS[r.speed - 1].name} @ {r.bpm} · score {r.score.toFixed(0)}
+                  {new Date(r.dateIso).toLocaleDateString(lang === "en" ? undefined : `${lang}-IN`)} · {layaName(r.speed)} @ {r.bpm} · {tr("score", "अंक", "নম্বর")} {r.score.toFixed(0)}
                 </span>
               ))}
             </div>
           )}
           <p className="text-[10px] text-slate-500">
-            Timing allows for your device's audio delay as reported by the browser; Bluetooth earphones add extra delay and may make notes look late.
+            {tr("Timing allows for your device's audio delay as reported by the browser; Bluetooth earphones add extra delay and may make notes look late.", "समय में ब्राउज़र द्वारा बताई गई आपके उपकरण की ऑडियो देरी जोड़ी जाती है; ब्लूटूथ इयरफ़ोन से अतिरिक्त देरी होती है और स्वर देर से लग सकते हैं।", "সময়ের হিসাবে ব্রাউজারের জানানো আপনার যন্ত্রের অডিও দেরি ধরা হয়; ব্লুটুথ ইয়ারফোনে বাড়তি দেরি হয়, ফলে স্বর দেরিতে মনে হতে পারে।")}
           </p>
         </div>
       )}

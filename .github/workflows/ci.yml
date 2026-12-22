@@ -37,3 +37,7 @@ jobs:
         run: npm run build:site
       - name: End-to-end flows in Chrome
         run: npm run e2e
+      - name: Microphone paths (Chrome's fake microphone sings a test phrase)
+        run: npm run e2e:mic
+      - name: Every screen and raag page in English, Hindi and Bengali, desktop and phone
+        run: npm run e2e:sweep

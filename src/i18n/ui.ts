@@ -88,8 +88,8 @@ export const UI = {
   libIntro: (n: number, f: number) => [`${n} raags, each with its mukhya ang, sargam and alaap exercises and the bandishen published for it; ${f} also with written pakad, chalan and bandish.`, `${n} राग, हर एक के मुख्य अंग, सरगम व आलाप अभ्यास और प्रकाशित बंदिशों सहित; ${f} में लिखित पकड़, चलन और बंदिश भी।`, `${n}টি রাগ, প্রতিটির মুখ্য অঙ্গ, সরগম ও আলাপ অনুশীলন এবং প্রকাশিত বন্দিশ সহ; ${f}টিতে লিখিত পকড়, চলন ও বন্দিশও।`],
   clockMidnight: ["midnight", "मध्यरात्रि", "মধ্যরাত"],
   clockNoon: ["noon", "मध्याह्न", "দুপুর"],
-  clockAm: (h: number) => [`${h} am`, `सुबह ${h}`, `সকাল ${h}`],
-  clockPm: (h: number) => [`${h} pm`, `${h} बजे (अपराह्न)`, `বিকাল ${h}`],
+  clockAm: (h: number) => [`${h} am`, h < 4 ? `रात ${h}` : `सुबह ${h}`, h < 4 ? `রাত ${h}` : `সকাল ${h}`],
+  clockPm: (h: number) => [`${h} pm`, h < 4 ? `दोपहर ${h}` : h < 7 ? `शाम ${h}` : `रात ${h}`, h < 4 ? `দুপুর ${h}` : h < 7 ? `বিকেল ${h}` : `রাত ${h}`],
   raagsThisHour: (n: number) => [n === 1 ? "raag for this hour" : "raags for this hour", "इस प्रहर के राग", "এই প্রহরের রাগ"],
   clockNote: (n: number) => [`Each arc is a raag, over the hours given for it in the raag library; the hand is your time now. Traditions differ on exact hours, and ${n} raags have no clock time listed, so they are only in the index below.`,
     `हर चाप एक राग है, राग-कोश में दिए गए उसके समय पर; सुई आपका वर्तमान समय है। ठीक समय पर परंपराओं में मतभेद है, और ${n} रागों का समय नहीं दिया गया है, इसलिए वे केवल नीचे की सूची में हैं।`,
@@ -288,7 +288,7 @@ export const UI = {
   rdRowSimilar: ["Similar raags", "समान राग", "সদৃশ রাগ"],
   rdRowMistakes: ["Common mistakes", "सामान्य भूलें", "সাধারণ ভুল"],
   rdRowVishranti: ["Vishranti sthan", "विश्रांति स्थान", "বিশ্রান্তি স্থান"],
-  rdIntro: (t: string, j: string, s: string) => [`${t} thaat. Jati: ${j}. Samay: ${s}.`, `${t} थाट। जाति: ${j}। समय: ${s}।`, `${t} ঠাট। জাতি: ${j}। সময়: ${s}।`],
+  rdIntro: (t: string, j: string, s: string) => [`${t}. Jati: ${j}. Samay: ${s}.`, `${t}। जाति: ${j}। समय: ${s}।`, `${t}। জাতি: ${j}। সময়: ${s}।`],
   rdReview: ["Awaiting a guru's review. Please check details with your teacher.", "गुरु की समीक्षा की प्रतीक्षा है। कृपया विवरण अपने गुरु से मिला लें।", "গুরুর পর্যালোচনার অপেক্ষায়। অনুগ্রহ করে বিবরণ আপনার গুরুর সঙ্গে মিলিয়ে নিন।"],
   rdNoVarjit: ["None (all seven swaras are used)", "कोई नहीं (सातों स्वर प्रयुक्त)", "নেই (সাতটি স্বরই ব্যবহৃত)"],
   gsRaagPhrases: ["Raag phrases", "राग के वाक्यांश", "রাগের বাক্যাংশ"],
@@ -370,4 +370,16 @@ export function useUi() {
     const triple = typeof e === "function" ? e(...args) : e;
     return triple[idx[lang]];
   };
+}
+
+/** Pick the English, Hindi or Bengali text for a language. */
+export const pick = (lang: Lang, en: string, hi: string, bn: string): string => (lang === "hi" ? hi : lang === "bn" ? bn : en);
+
+/**
+ * Inline three-language text, for screens whose wording is kept next to the
+ * code that uses it: `const tr = useTr(); tr("Stop", "रोकें", "থামান")`.
+ */
+export function useTr() {
+  const { lang } = useLang();
+  return (en: string, hi: string, bn: string) => pick(lang, en, hi, bn);
 }

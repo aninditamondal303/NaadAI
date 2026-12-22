@@ -225,18 +225,25 @@ export class TanpuraEngine {
     return this.drone() !== null;
   }
 
-  /** What is actually playing with the current settings, in plain words. */
-  describeSource(): string {
+  /** What is actually playing with the current settings, in plain words (English, Hindi or Bengali). */
+  describeSource(lang: "en" | "hi" | "bn" = "en"): string {
+    const L = (en: string, hi: string, bn: string) => (lang === "hi" ? hi : lang === "bn" ? bn : en);
     const credit = this.sourceCredit ? ` (${this.sourceCredit})` : "";
-    if (this.hasStringSamples()) return `Recorded tanpura strings${credit}`;
+    if (this.hasStringSamples()) return L(`Recorded tanpura strings${credit}`, `रिकॉर्ड किए गए तानपुरे के तार${credit}`, `রেকর্ড করা তানপুরার তার${credit}`);
     const d = this.drone();
+    const fs = this.opts.firstString;
     if (d) {
       const semis = 12 * Math.log2(nearestOctaveRate(d.saHz, this.opts.saHz));
-      const sungOctaveBelow = this.opts.saHz / (d.saHz * nearestOctaveRate(d.saHz, this.opts.saHz)) > 1.5;
-      return `Real tanpura recording (Sa–${this.opts.firstString}), retuned ${semis >= 0 ? "up" : "down"} ${Math.abs(semis).toFixed(1)} semitones to your Sa` +
-        `${sungOctaveBelow ? ", one octave below your Sa" : ""}; its plucking speed is the player's own${credit}`;
+      const below = this.opts.saHz / (d.saHz * nearestOctaveRate(d.saHz, this.opts.saHz)) > 1.5;
+      const n = Math.abs(semis).toFixed(1), up = semis >= 0;
+      return L(
+        `Real tanpura recording (Sa–${fs}), retuned ${up ? "up" : "down"} ${n} semitones to your Sa${below ? ", one octave below your Sa" : ""}; its plucking speed is the player's own${credit}`,
+        `असली तानपुरे की रिकॉर्डिंग (सा–${fs}), आपके सा पर लाने के लिए ${n} सेमिटोन ${up ? "ऊपर" : "नीचे"} मिलाई गई${below ? ", आपके सा से एक सप्तक नीचे" : ""}; छेड़ने की गति वादक की अपनी है${credit}`,
+        `আসল তানপুরার রেকর্ডিং (সা–${fs}), আপনার সা-তে আনতে ${n} সেমিটোন ${up ? "ওপরে" : "নিচে"} বাঁধা${below ? ", আপনার সা-র এক সপ্তক নিচে" : ""}; ছেড়ার গতি বাদকের নিজের${credit}`);
     }
-    return `Synthesised tanpura${this.manifest ? ` (no real recording with ${this.opts.firstString} as the first string yet)` : " (placeholder: real recordings couldn't be loaded)"}`;
+    return this.manifest
+      ? L(`Synthesised tanpura (no real recording with ${fs} as the first string yet)`, `संश्लेषित तानपुरा (पहले तार पर ${fs} वाली असली रिकॉर्डिंग अभी नहीं है)`, `সংশ্লেষিত তানপুরা (প্রথম তারে ${fs} সহ আসল রেকর্ডিং এখনও নেই)`)
+      : L("Synthesised tanpura (placeholder: real recordings couldn't be loaded)", "संश्लेषित तानपुरा (असली रिकॉर्डिंग लोड नहीं हो सकीं)", "সংশ্লেষিত তানপুরা (আসল রেকর্ডিং লোড করা যায়নি)");
   }
 
   get playing(): boolean { return this.timer !== null; }

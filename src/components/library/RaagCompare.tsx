@@ -6,6 +6,8 @@ import { CLOSE_PAIRS, SWARA_NAMES, SWARA_SYMBOLS, compareRaags, differenceSummar
 import { angPhrases } from "../../data/mukhyaAng";
 import { Phrase } from "../study/Swaralipi";
 import { useUi } from "../../i18n/ui";
+import { useLang } from "../../i18n/lang";
+import { jatiLabel, thaatLabel, timeLabel } from "../../i18n/terms";
 
 const short = (r: ComprehensiveRaag) => r.name.replace(/^Raag\s+/i, "").replace(/\s*\(.*\)/, "");
 const SORTED = [...RAAG_LIST].sort((a, b) => short(a).localeCompare(short(b)));
@@ -13,6 +15,7 @@ const byId = (id: string) => RAAG_LIST.find(r => r.id === id)!;
 
 export const RaagCompare: React.FC<{ initial: [string, string]; onBack: () => void; onOpen: (r: ComprehensiveRaag) => void }> = ({ initial, onBack, onOpen }) => {
   const u = useUi();
+  const { lang } = useLang();
   const [aId, setA] = useState(initial[0]);
   const [bId, setB] = useState(initial[1]);
   const a = byId(aId), b = byId(bId);
@@ -89,15 +92,15 @@ export const RaagCompare: React.FC<{ initial: [string, string]; onBack: () => vo
           <dd><button type="button" className="rc-name" onClick={() => onOpen(a)}>{short(a)}</button></dd>
           <dd><button type="button" className="rc-name" onClick={() => onOpen(b)}>{short(b)}</button></dd>
         </div>
-        {row(u("rcThaat"), a.thaat, b.thaat, c.sameThaat)}
-        {row(u("rcJati"), a.jati, b.jati)}
+        {row(u("rcThaat"), thaatLabel(a.thaat, lang), thaatLabel(b.thaat, lang), c.sameThaat)}
+        {row(u("rcJati"), jatiLabel(a.jati, lang), jatiLabel(b.jati, lang))}
         {row(u("rcAroh"), <Phrase text={a.aroha.join(" ")} script="deva" />, <Phrase text={b.aroha.join(" ")} script="deva" />, c.sameAroh)}
         {row(u("rcAvaroh"), <Phrase text={a.avaroha.join(" ")} script="deva" />, <Phrase text={b.avaroha.join(" ")} script="deva" />, c.sameAvaroh)}
         {row(u("rcVadi"), a.vadiGiven === false ? u("rdVadiNone") : `${SWARA_NAMES[a.vadi]} / ${SWARA_NAMES[a.samvadi]}`, b.vadiGiven === false ? u("rdVadiNone") : `${SWARA_NAMES[b.vadi]} / ${SWARA_NAMES[b.samvadi]}`, a.vadiGiven !== false && b.vadiGiven !== false ? c.sameVadi && c.sameSamvadi : undefined)}
         {row(u("rcAng"),
           angPhrases(a.id).map((p, i) => <span key={i} className="lib-ang"><Phrase text={p} script="deva" /></span>),
           angPhrases(b.id).map((p, i) => <span key={i} className="lib-ang"><Phrase text={p} script="deva" /></span>))}
-        {row(u("rcTime"), a.time, b.time, c.sameTime)}
+        {row(u("rcTime"), timeLabel(a.time, lang), timeLabel(b.time, lang), c.sameTime)}
       </dl>
     </div>
   );
